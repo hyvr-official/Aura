@@ -9,6 +9,7 @@
 - **Projects**: deploy Docker Compose projects from your repositories with pull, deploy and down actions.
 - **Git Repositories**: clone, pull and switch branches, with a separate SSH deploy key for each private repository, and HTTPS cloning for public repositories.
 - **Web Server (Nginx)**: create, edit, enable and disable sites, get free SSL certificates with Certbot and view site logs.
+- **Services**: list systemd services with their state and auto start setting, start, stop, restart, enable or disable auto start, view status and logs in a modal, and create, edit and delete your own services.
 - **Backups**: scheduled backups (daily at 00:00 in the configured timezone through cron) stored locally or on AWS S3, with automatic cleanup of old backups, run history and manual runs.
 - **Cron Jobs**: view all server cron jobs, create, edit and delete jobs in user crontabs, see live output logs for jobs saved through Aura, and edit crontabs directly in a raw editor with syntax highlighting.
 - **File Manager**: browse, create, rename, edit, delete and download files on the server.

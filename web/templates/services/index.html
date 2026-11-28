@@ -1,0 +1,246 @@
+{{template "header" .}}
+    <link href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
+    <link href="/static/css/services/index.css" rel="stylesheet">
+    <main class="container py-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h1 class="h5 mb-0">Services <span class="badge-live-status text-secondary" id="services-live"><i class="ri-circle-fill"></i></span></h1>
+            <div class="d-flex gap-2">
+                <input type="search" class="form-control form-control-sm" id="services-search" placeholder="Search services" autocomplete="off">
+                <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#service-form-modal">Create service</button>
+            </div>
+        </div>
+
+        {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+
+        <div class="card shadow-sm border-0" id="services-list">
+{{template "services_list" .Data.List}}
+        </div>
+
+        <div class="modal fade" id="service-status-modal" tabindex="-1" aria-labelledby="service-status-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content overflow-hidden">
+                    <div class="modal-header py-2">
+                        <h2 class="modal-title h6" id="service-status-modal-label">Service</h2>
+                        <div class="btn-group btn-group-sm ms-auto me-3" role="group" aria-label="View type">
+                            <input type="radio" class="btn-check" name="service-view" id="service-view-status" value="status" autocomplete="off" checked>
+                            <label class="btn btn-outline-secondary" for="service-view-status">Status</label>
+                            <input type="radio" class="btn-check" name="service-view" id="service-view-logs" value="logs" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="service-view-logs">Logs</label>
+                        </div>
+                        <button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <div class="xterm-box rounded-0 border-0" id="service-terminal"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="service-form-modal" tabindex="-1" aria-labelledby="service-form-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
+                <form method="post" action="/services" class="modal-content" id="service-form" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="service-form-modal-label">Create service</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="service-name" class="form-label">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="service-name" name="name" required maxlength="100" pattern="[a-zA-Z0-9][a-zA-Z0-9_.@\-]*" autocomplete="off">
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Without the .service suffix. Saved to /etc/systemd/system.</p>
+                        </div>
+                        <div>
+                            <label for="service-content" class="form-label">Service file <span class="text-danger">*</span></label>
+                            <div class="config-editor">
+                                <textarea id="service-content" name="content" class="form-control font-monospace" rows="16" autocomplete="off"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary" id="service-form-submit">Create service</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+{{template "footer" .}}
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/properties/properties.min.js"></script>
+    <script>
+        $(function () {
+            var listInterval = 3000;
+            var currentService = null;
+            var session = { term: null, fit: null, request: 0 };
+
+            function setListLive(ok) {
+                $('#services-live')
+                    .toggleClass('text-success', ok)
+                    .toggleClass('text-danger', !ok)
+                    .removeClass('text-secondary');
+            }
+
+            function initDropdowns() {
+                $('#services-list [data-bs-toggle="dropdown"]').each(function () {
+                    bootstrap.Dropdown.getOrCreateInstance(this, { popperConfig: { strategy: 'fixed' } });
+                });
+            }
+
+            function applySearch() {
+                var term = $.trim($('#services-search').val()).toLowerCase();
+                $('#services-list [data-service-row]').each(function () {
+                    var match = !term || $(this).attr('data-service-row').toLowerCase().indexOf(term) !== -1;
+                    $(this).toggle(match);
+                });
+            }
+
+            function refreshList() {
+                if (document.hidden || $('#services-list .dropdown-menu.show').length || $('.modal.show').length) {
+                    setTimeout(refreshList, listInterval);
+                    return;
+                }
+                $.ajax({ url: '/services/list', cache: false })
+                    .done(function (html, status, xhr) {
+                        if (!xhr.getResponseHeader('X-Services-List')) {
+                            location.reload();
+                            return;
+                        }
+                        var $list = $('#services-list');
+                        if ($list.find('.dropdown-menu.show').length) {
+                            setListLive(true);
+                            return;
+                        }
+                        var $oldScroller = $list.find('.table-responsive');
+                        var scrollLeft = $oldScroller.scrollLeft() || 0;
+                        var scrollTop = $oldScroller.scrollTop() || 0;
+                        $list.css('min-height', $list.outerHeight());
+                        $list.html(html);
+                        $list.find('.table-responsive').scrollLeft(scrollLeft).scrollTop(scrollTop);
+                        $list.css('min-height', '');
+                        initDropdowns();
+                        applySearch();
+                        setListLive(true);
+                    })
+                    .fail(function () {
+                        setListLive(false);
+                    })
+                    .always(function () {
+                        setTimeout(refreshList, listInterval);
+                    });
+            }
+
+            function loadOutput() {
+                if (!currentService || !session.term) {
+                    return;
+                }
+                var view = $('input[name="service-view"]:checked').val();
+                var requestId = ++session.request;
+                session.term.reset();
+                session.term.write('Loading...');
+                $.getJSON('/services/' + encodeURIComponent(currentService) + '/status')
+                    .done(function (data) {
+                        if (requestId !== session.request || !session.term) {
+                            return;
+                        }
+                        session.term.reset();
+                        session.term.write(data[view] || '(no output)');
+                        session.term.scrollToBottom();
+                    })
+                    .fail(function () {
+                        if (requestId !== session.request || !session.term) {
+                            return;
+                        }
+                        session.term.reset();
+                        session.term.write('Failed to load the service ' + view + '.');
+                    });
+            }
+
+            var defaultContent = '[Unit]\nDescription=My service\nAfter=network.target\n\n[Service]\nType=simple\nExecStart=/usr/bin/example\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n';
+
+            var editor = CodeMirror.fromTextArea(document.getElementById('service-content'), {
+                mode: 'properties',
+                theme: 'material-darker',
+                lineNumbers: true,
+                indentUnit: 4
+            });
+
+            function resetForm() {
+                $('#service-form').attr('action', '/services');
+                $('#service-name').val('').prop('readonly', false);
+                $('#service-form-modal-label, #service-form-submit').text('Create service');
+                editor.setValue(defaultContent);
+            }
+
+            $('#services-search').on('input', applySearch);
+
+            $('#service-status-modal').on('show.bs.modal', function (event) {
+                currentService = $(event.relatedTarget).data('service-name');
+                $('#service-status-modal-label').text(currentService);
+                $('#service-view-status').prop('checked', true);
+            }).on('shown.bs.modal', function () {
+                session.term = new Terminal({
+                    disableStdin: true,
+                    convertEol: true,
+                    scrollback: 10000,
+                    fontSize: 14,
+                    fontFamily: 'Menlo, Consolas, "DejaVu Sans Mono", monospace',
+                    theme: { background: '#000000', foreground: '#e5e5e5' }
+                });
+                session.fit = new FitAddon.FitAddon();
+                session.term.loadAddon(session.fit);
+                session.term.open(document.getElementById('service-terminal'));
+                session.fit.fit();
+                loadOutput();
+            }).on('hidden.bs.modal', function () {
+                session.request++;
+                if (session.term) {
+                    session.term.dispose();
+                    session.term = null;
+                }
+                session.fit = null;
+                $('#service-terminal').empty();
+            });
+
+            $('input[name="service-view"]').on('change', loadOutput);
+
+            $(window).on('resize', function () {
+                if (session.term && session.fit) {
+                    session.fit.fit();
+                }
+            });
+
+            $('#service-form-modal').on('show.bs.modal', function (event) {
+                resetForm();
+                var name = $(event.relatedTarget).attr('data-service-edit');
+                if (!name) {
+                    return;
+                }
+                $('#service-form').attr('action', '/services/' + encodeURIComponent(name));
+                $('#service-name').val(name).prop('readonly', true);
+                $('#service-form-modal-label, #service-form-submit').text('Save service');
+                editor.setValue('');
+                $.getJSON('/services/' + encodeURIComponent(name) + '/definition').done(function (data) {
+                    editor.setValue(data.content);
+                    editor.refresh();
+                });
+            }).on('shown.bs.modal', function () {
+                editor.refresh();
+                if ($('#service-name').prop('readonly')) {
+                    editor.focus();
+                } else {
+                    $('#service-name').trigger('focus');
+                }
+            });
+
+            $('#service-form').on('submit', function () {
+                editor.save();
+                $(this).find('button[type="submit"]').prop('disabled', true).text('Working...');
+            });
+
+            initDropdowns();
+            setTimeout(refreshList, listInterval);
+        });
+    </script>

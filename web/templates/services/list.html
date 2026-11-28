@@ -1,0 +1,89 @@
+{{define "services_list"}}
+            {{if .SystemdMissing}}
+            <div class="card-body text-center py-5">
+                <p class="text-warning mb-0">systemd is not available on this server.</p>
+            </div>
+            {{else if .Services}}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>State</th>
+                            <th>Auto start</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Services}}
+                        <tr data-service-row="{{.Name}} {{.Description}}">
+                            <td class="fw-medium text-truncate" style="max-width: 240px;" title="{{.Name}}">{{.Name}}</td>
+                            <td class="text-body-secondary text-truncate" style="max-width: 360px;" title="{{.Description}}">{{.Description}}</td>
+                            <td class="text-nowrap"><span class="badge text-bg-{{.StateClass}}">{{.Active}}</span></td>
+                            <td class="text-nowrap"><span class="badge text-bg-secondary">{{.Sub}}</span></td>
+                            <td class="text-nowrap">{{if .AutoStart}}<span class="badge text-bg-success">Enabled</span>{{else}}<span class="badge text-bg-secondary">Disabled</span>{{end}}</td>
+                            <td class="text-end text-nowrap">
+                                <div class="dropdown table-context-dropdown">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#service-status-modal" data-service-name="{{.Name}}"><i class="ri-file-list-3-line me-2"></i>Status &amp; logs</button></li>
+                                        {{if .Editable}}
+                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#service-form-modal" data-service-edit="{{.Name}}"><i class="ri-edit-line me-2"></i>Edit</button></li>
+                                        {{end}}
+                                        {{if .Deletable}}
+                                        <li>
+                                            <form method="post" action="/services/{{.Name}}/delete" onsubmit="return confirm('Remove this service? It will be stopped, disabled and its unit file deleted.');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Remove</button>
+                                            </form>
+                                        </li>
+                                        {{end}}
+                                        {{if and .CanToggle (not .Protected)}}
+                                        <li>
+                                            {{if .AutoStart}}
+                                            <form method="post" action="/services/{{.Name}}/disable" onsubmit="return confirm('Disable auto start for this service?');">
+                                                <button type="submit" class="dropdown-item"><i class="ri-toggle-line me-2"></i>Disable auto start</button>
+                                            </form>
+                                            {{else}}
+                                            <form method="post" action="/services/{{.Name}}/enable">
+                                                <button type="submit" class="dropdown-item"><i class="ri-toggle-fill me-2"></i>Enable auto start</button>
+                                            </form>
+                                            {{end}}
+                                        </li>
+                                        {{end}}
+                                        {{if .Running}}
+                                        <li>
+                                            <form method="post" action="/services/{{.Name}}/restart" onsubmit="return confirm('Restart this service?');">
+                                                <button type="submit" class="dropdown-item"><i class="ri-restart-line me-2"></i>Restart</button>
+                                            </form>
+                                        </li>
+                                        {{if not .Protected}}
+                                        <li>
+                                            <form method="post" action="/services/{{.Name}}/stop" onsubmit="return confirm('Stop this service?');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
+                                            </form>
+                                        </li>
+                                        {{end}}
+                                        {{else}}
+                                        <li>
+                                            <form method="post" action="/services/{{.Name}}/start">
+                                                <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Start</button>
+                                            </form>
+                                        </li>
+                                        {{end}}
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">No services found</p>
+            </div>
+            {{end}}
+{{end}}
