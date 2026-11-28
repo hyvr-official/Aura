@@ -7,7 +7,7 @@
 
         {{with .Data}}
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
-            <h1 class="h4 mb-0 text-break">{{.Webhook.Name}}</h1>
+            <h1 class="h5 mb-0 text-break">{{.Webhook.Name}}</h1>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activity-modal"><i class="ri-history-line"></i> Activity</button>
                 <div class="dropdown header-context-dropdown">
@@ -35,7 +35,7 @@
                             <div class="d-flex align-items-center gap-2">
                                 <h2 class="h6 mb-0">Tasks</h2>
                             </div>
-                            <button type="button" class="btn-modal-header ms-auto" data-bs-toggle="modal" data-bs-target="#task-picker-modal"><i class="ri-add-large-line"></i></button>
+                            <button type="button" class="btn-header ms-auto" data-bs-toggle="modal" data-bs-target="#task-picker-modal"><i class="ri-add-large-line"></i></button>
                         </div>
                     </div>
                     <div class="card-body p-0">
@@ -109,7 +109,7 @@
                     <div class="modal-body">
                         <label for="webhook-name" class="form-label">Name</label>
                         <input type="text" class="form-control{{if .NameErrors.Name}} is-invalid{{end}}" id="webhook-name" name="name" value="{{.NameForm}}" maxlength="200" required autocomplete="off">
-                        <div class="invalid-feedback">{{.NameErrors.Name}}</div>
+                        <div class="invalid-feedback"><i class="ri-information-line"></i> {{.NameErrors.Name}}</div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-primary">Update</button>
@@ -169,7 +169,7 @@
                                 <option value="{{.ID}}"{{if eq $.Data.TaskForm.RepositoryID .ID}} selected{{end}}>{{.Name}}</option>
                                 {{end}}
                             </select>
-                            <div class="invalid-feedback">{{.TaskErrors.RepositoryID}}</div>
+                            <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.RepositoryID}}</div>
                             {{if not .Repositories}}
                             <p class="form-helper-text"><i class="ri-information-line"></i> No repositories yet. <a href="/repositories/create" class="link-body-emphasis">Add a repository</a> first.</p>
                             {{else}}
@@ -186,7 +186,7 @@
                                         <option value="{{.Name}}"{{if eq $.Data.TaskForm.Container .Name}} selected{{end}}>{{.Name}} · {{.Image}}</option>
                                         {{end}}
                                     </select>
-                                    <div class="invalid-feedback">{{.TaskErrors.Container}}</div>
+                                    <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.Container}}</div>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label" for="task-state">State</label>
@@ -196,7 +196,7 @@
                                         <option value="{{.Value}}"{{if eq $.Data.TaskForm.State .Value}} selected{{end}}>{{.Label}}</option>
                                         {{end}}
                                     </select>
-                                    <div class="invalid-feedback">{{.TaskErrors.State}}</div>
+                                    <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.State}}</div>
                                 </div>
                             </div>
                             {{if .DockerMissing}}
@@ -218,7 +218,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h2 class="modal-title h6" id="activity-modal-label">Webhook activity</h2>
-                        <button type="button" class="btn-modal-header ms-auto" id="activity-refresh"><i class="ri-loop-left-line"></i></button>
+                        <button type="button" class="btn-header ms-auto" id="activity-refresh"><i class="ri-loop-left-line"></i></button>
                         <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-0">
@@ -238,7 +238,7 @@
                                     {{range .Runs}}
                                     <tr>
                                         <td class="text-nowrap">{{formatTime .ReceivedAt "2006-01-02 15:04:05"}}</td>
-                                        <td class="text-break">{{with .RemoteAddr}}<code>{{.}}</code>{{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}</td>
+                                        <td class="text-break">{{with .RemoteAddr}}<code>{{.}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</td>
                                         <td><span class="badge {{.StatusBadge}} text-capitalize">{{.Status}}</span></td>
                                         <td>{{.Duration}}</td>
                                         <td class="text-end">

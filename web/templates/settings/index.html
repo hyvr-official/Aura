@@ -76,7 +76,7 @@
             $btn.on('click', function () {
                 $btn.prop('disabled', true);
                 $('#run-checks-spinner').removeClass('d-none');
-                $('#run-checks-label').text('Running…');
+                $('#run-checks-label').text('Running');
                 $.ajax({ url: '/settings/checks', method: 'POST', cache: false })
                     .done(function (html, status, xhr) {
                         if (!xhr.getResponseHeader('X-Checks-Results')) {

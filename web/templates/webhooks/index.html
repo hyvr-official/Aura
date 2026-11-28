@@ -39,7 +39,7 @@
                                 {{if .HasRun}}
                                 <div class="small text-body-secondary">{{formatTime .LastRun.ReceivedAt "2006-01-02 15:04:05"}}</div>
                                 {{else}}
-                                <span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>
+                                <span class="text-body-secondary">—</span>
                                 {{end}}
                             </td>
                             <td class="text-nowrap text-body-secondary small">{{formatTime .Webhook.CreatedAt "2006-01-02 15:04"}}</td>
@@ -80,7 +80,7 @@
                     <div class="modal-body">
                         <label for="webhook-name" class="form-label">Name</label>
                         <input type="text" class="form-control{{if .Data.Errors.Name}} is-invalid{{end}}" id="webhook-name" name="name" value="{{.Data.Form.Name}}" maxlength="200" required autocomplete="off">
-                        <div class="invalid-feedback">{{.Data.Errors.Name}}</div>
+                        <div class="invalid-feedback"><i class="ri-information-line"></i> {{.Data.Errors.Name}}</div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-primary" id="webhook-submit">Create</button>

@@ -4,7 +4,7 @@
     <link href="/static/css/backups/upsert.css" rel="stylesheet">
     <main class="container py-4" style="max-width: 640px;">
         <a href="/backups" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to backups</a>
-        <h1 class="h3 mt-2 mb-4">{{.Title}}</h1>
+        <h1 class="h5 mt-2 mb-3">{{.Title}}</h1>
 
         {{with .Data}}
         <div class="card shadow-sm border-0">
@@ -13,7 +13,7 @@
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Backup.Name}}" required autofocus>
-                        {{with index .Errors "Name"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        {{with index .Errors "Name"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
                     <div class="mb-3">
@@ -39,7 +39,7 @@
                             <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Frequency}} selected{{end}}>{{.Label}}</option>
                             {{end}}
                         </select>
-                        {{with index .Errors "Frequency"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        {{with index .Errors "Frequency"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
                     <div id="status-fields" class="mb-3{{if or (not .Backup.Frequency) .Backup.IsManual}} d-none{{end}}">
@@ -49,7 +49,7 @@
                             <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Status}} selected{{end}}>{{.Label}}</option>
                             {{end}}
                         </select>
-                        {{with index .Errors "Status"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        {{with index .Errors "Status"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
                     <div class="mb-3">
@@ -60,7 +60,7 @@
                             <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Source}} selected{{end}}>{{.Label}}</option>
                             {{end}}
                         </select>
-                        {{with index .Errors "Source"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        {{with index .Errors "Source"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
                     <div class="mb-3">
@@ -71,11 +71,11 @@
                     <div id="local-fields" class="mb-3{{if not .Backup.IsLocal}} d-none{{end}}">
                         <label for="local_path" class="form-label">Local path <span class="text-danger">*</span></label>
                         <div class="input-group has-validation">
-                            <input type="text" class="form-control{{if index .Errors "LocalPath"}} is-invalid{{end}}" id="local_path" name="local_path" autocomplete="off" value="{{.Backup.LocalPath}}" placeholder="/mnt/backups">
+                            <input type="text" class="form-control{{if index .Errors "LocalPath"}} is-invalid{{end}} rounded-end-0 border-end-0" id="local_path" name="local_path" autocomplete="off" value="{{.Backup.LocalPath}}" placeholder="/mnt/backups">
                             <button type="button" class="btn btn-outline-secondary" data-path-picker="dir" data-path-target="#local_path" aria-label="Browse folders"><i class="ri-folder-open-line"></i></button>
-                            {{with index .Errors "LocalPath"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "LocalPath"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
-                        <div class="form-text">The archive is moved to this folder, inside the source folder if one is given.</div>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> The archive is moved to this folder, inside the source folder if one is given.</p>
                     </div>
 
                     <div class="form-check form-switch mb-3">
@@ -86,33 +86,33 @@
                     <div id="limit-fields" class="mb-4{{if not .Backup.LimitEnabled}} d-none{{end}}">
                         <label for="limit_count" class="form-label">Limit count <span class="text-danger">*</span></label>
                         <input type="number" class="form-control{{if index .Errors "LimitCount"}} is-invalid{{end}}" id="limit_count" name="limit_count" autocomplete="off" value="{{if .Backup.LimitCount}}{{.Backup.LimitCount}}{{end}}" min="1" step="1">
-                        {{with index .Errors "LimitCount"}}<div class="invalid-feedback">{{.}}</div>{{end}}
-                        <div class="form-text">Oldest backups of this task in the source folder are deleted after each run, keeping only this many.</div>
+                        {{with index .Errors "LimitCount"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <p class="form-helper-text"><i class="ri-information-line"></i> Oldest backups of this task in the source folder are deleted after each run, keeping only this many.</p>
                     </div>
 
                     <div id="s3-fields" class="{{if not .Backup.IsAWSS3}}d-none{{end}}">
                         <div class="mb-3">
                             <label for="s3_access_key" class="form-label">AWS access key <span class="text-danger">*</span></label>
                             <input type="text" class="form-control{{if index .Errors "S3AccessKey"}} is-invalid{{end}}" id="s3_access_key" name="s3_access_key" autocomplete="off" value="{{.Backup.S3AccessKey}}" required>
-                            {{with index .Errors "S3AccessKey"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "S3AccessKey"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
 
                         <div class="mb-3">
                             <label for="s3_secret" class="form-label">AWS secret <span class="text-danger">*</span></label>
                             <input type="text" class="form-control{{if index .Errors "S3Secret"}} is-invalid{{end}}" id="s3_secret" name="s3_secret" autocomplete="off" value="{{.Backup.S3Secret}}" required>
-                            {{with index .Errors "S3Secret"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "S3Secret"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
 
                         <div class="mb-3">
                             <label for="s3_region" class="form-label">S3 region <span class="text-danger">*</span></label>
                             <input type="text" class="form-control{{if index .Errors "S3Region"}} is-invalid{{end}}" id="s3_region" name="s3_region" autocomplete="off" value="{{.Backup.S3Region}}" placeholder="us-east-1" required>
-                            {{with index .Errors "S3Region"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "S3Region"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
 
                         <div class="mb-3">
                             <label for="s3_bucket" class="form-label">S3 bucket name <span class="text-danger">*</span></label>
                             <input type="text" class="form-control{{if index .Errors "S3Bucket"}} is-invalid{{end}}" id="s3_bucket" name="s3_bucket" autocomplete="off" value="{{.Backup.S3Bucket}}" required>
-                            {{with index .Errors "S3Bucket"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "S3Bucket"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
 
                         <div class="mb-4">
@@ -123,7 +123,7 @@
                                 <option value="{{.Value}}"{{if eq .Value $.Data.Backup.S3StorageClass}} selected{{end}}>{{.Label}}</option>
                                 {{end}}
                             </select>
-                            {{with index .Errors "S3StorageClass"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                            {{with index .Errors "S3StorageClass"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
                     </div>
 
@@ -137,12 +137,11 @@
                             <textarea id="pre_run_script" name="pre_run_script">{{.Backup.PreRunScript}}</textarea>
                         </div>
                         {{with index .Errors "PreRunScript"}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}
-                        <div class="form-text">Bash commands run inside the first backup path before the archive is created. The backup fails if any command fails.</div>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> Bash commands run inside the first backup path before the archive is created. The backup fails if any command fails.</p>
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-secondary">{{if .Backup.ID}}Save changes{{else}}Create backup{{end}}</button>
-                        <a href="/backups" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary ms-auto">{{if .Backup.ID}}Save changes{{else}}Create backup{{end}}</button>
                     </div>
                 </form>
             </div>

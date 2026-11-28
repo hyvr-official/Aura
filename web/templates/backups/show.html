@@ -6,38 +6,45 @@
         <a href="/backups" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to backups</a>
 
         {{with .Data}}
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-3">
             <h1 class="h5 mb-0">{{.Backup.Name}}</h1>
-            <div class="d-flex flex-wrap gap-2">
-                {{if not .Backup.IsManual}}
-                <form method="post" action="/backups/{{.Backup.ID}}/status"{{if .Backup.IsActive}} onsubmit="return confirm('Disable this backup? It will be skipped by the scheduled run.');"{{end}}>
-                    {{if .Backup.IsActive}}
-                    <button type="submit" class="btn btn-outline-warning"><i class="ri-pause-circle-line"></i> Disable</button>
-                    {{else}}
-                    <button type="submit" class="btn btn-outline-success"><i class="ri-play-circle-line"></i> Activate</button>
+            <div class="dropdown header-context-dropdown">
+                <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="/backups/{{.Backup.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
+                    {{if not .Backup.IsManual}}
+                    <li>
+                        <form method="post" action="/backups/{{.Backup.ID}}/status"{{if .Backup.IsActive}} onsubmit="return confirm('Disable this backup? It will be skipped by the scheduled run.');"{{end}}>
+                            {{if .Backup.IsActive}}
+                            <button type="submit" class="dropdown-item dropdown-item-warning"><i class="ri-pause-circle-line me-2"></i>Disable</button>
+                            {{else}}
+                            <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Activate</button>
+                            {{end}}
+                        </form>
+                    </li>
                     {{end}}
-                </form>
-                {{end}}
-                <a href="/backups/{{.Backup.ID}}/edit" class="btn btn-outline-secondary">Edit</a>
-                <div id="backup-run-action" data-running="{{.Running}}">
-                    <form method="post" action="/backups/{{.Backup.ID}}/run">
-                        {{if .Running}}
-                        <button type="submit" class="btn btn-secondary" disabled>
-                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                            Running…
-                        </button>
-                        {{else}}
-                        <button type="submit" class="btn btn-secondary">Run now</button>
-                        {{end}}
-                    </form>
-                </div>
+                    <li id="backup-run-action" data-running="{{.Running}}">
+                        <form method="post" action="/backups/{{.Backup.ID}}/run">
+                            {{if .Running}}
+                            <button type="submit" class="dropdown-item" disabled>
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Running
+                            </button>
+                            {{else}}
+                            <button type="submit" class="dropdown-item"><i class="ri-play-line me-2"></i>Run now</button>
+                            {{end}}
+                        </form>
+                    </li>
+                </ul>
             </div>
         </div>
 
         {{with .Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
 
         <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body p-4">
+            <div class="card-header bg-transparent">
+                <h2 class="h6 py-2 mb-0">Details</h2>
+            </div>
+            <div class="card-body p-3">
                 <dl class="row mb-0">
                     <dt class="col-sm-3">Paths</dt>
                     <dd class="col-sm-9">{{range .Backup.Paths}}<code class="d-block text-break">{{.}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</dd>
@@ -72,9 +79,11 @@
                 </dl>
             </div>
         </div>
-
-        <h2 class="h5 mb-3">History</h2>
+        
         <div class="card shadow-sm border-0" id="backup-history">
+            <div class="card-header bg-transparent">
+                <h2 class="h6 py-2 mb-0">History</h2>
+            </div>
             {{if .Runs}}
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -86,7 +95,7 @@
                             <th>Duration</th>
                             <th>Size</th>
                             <th>File</th>
-                            <th class="text-end">Logs</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,7 +108,7 @@
                             <td>{{.SizeLabel}}</td>
                             <td>{{if .FileName}}<code title="{{.FilePath}}">{{.FileName}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#run-log-modal" data-log-target="#run-log-{{.ID}}" data-log-title="{{formatTime .StartedAt "2006-01-02 15:04:05"}}">View Logs</button>
+                                <button type="button" class="table-row-action-btn" data-bs-toggle="modal" data-bs-target="#run-log-modal" data-log-target="#run-log-{{.ID}}" data-log-title="{{formatTime .StartedAt "2006-01-02 15:04:05"}}"><i class="ri-file-list-line"></i></button>
                                 <textarea class="d-none" id="run-log-{{.ID}}" autocomplete="off">{{if .Log}}{{.Log}}{{else}}No log yet.{{end}}</textarea>
                             </td>
                         </tr>
@@ -117,18 +126,15 @@
 
         <div class="modal fade" id="run-log-modal" tabindex="-1" aria-labelledby="run-log-modal-label" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content">
+                <div class="modal-content overflow-hidden">
                     <div class="modal-header">
-                        <h2 class="modal-title h5" id="run-log-modal-label">Run log <span class="text-body-secondary small ms-2" id="run-log-modal-time"></span></h2>
+                        <h2 class="modal-title h6" id="run-log-modal-label">Run log <span class="text-body-secondary small ms-2" id="run-log-modal-time"></span></h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="modal-body">
-                        <div class="run-log-viewer">
+                    <div class="modal-body p-0">
+                        <div class="run-log-viewer border-0 rounded-0">
                             <textarea id="run-log-editor" autocomplete="off"></textarea>
                         </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
                     </div>
                 </div>
             </div>

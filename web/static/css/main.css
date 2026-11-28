@@ -308,7 +308,7 @@ dt{
     --bs-btn-disabled-border-color: #ff524b;
 }
 
-.btn-modal-header{
+.btn-header{
     background: transparent;
     border: none !important;
     font-size: 14px;
@@ -318,12 +318,12 @@ dt{
     transition-duration: 0.3s;
 }
 
-.btn-modal-header i{
+.btn-header i{
     display: block;
     scale: 1.2;
 }
 
-.btn-modal-header:hover{
+.btn-header:hover{
     color: #c4c4c4;
 }
 
@@ -541,7 +541,7 @@ input::placeholder{
     padding: 0.75rem 1rem;
     border: 1px solid #2b3035;
     border-radius: 8px;
-    background: #212529;
+    background: #131313;
     color: #ffffff;
     font-size: 0.875rem;
     line-height: 1.4;

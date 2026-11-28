@@ -11,14 +11,14 @@
         </div>
         {{else}}
         {{$c := .Container}}
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <h1 class="h3 mb-0 text-break">{{$c.Name}}</h1>
                 <span class="badge text-bg-{{$c.StateClass}}">{{$c.State.Status}}</span>
                 {{with $c.State.Health}}<span class="badge text-bg-{{$c.HealthClass}}">{{.Status}}</span>{{end}}
             </div>
             <div class="dropdown header-context-dropdown">
-                <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     {{if $c.Running}}
                     <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#shell-modal" data-container-id="{{$c.ID}}" data-container-name="{{$c.Name}}"><i class="ri-terminal-box-line me-2"></i>Shell</button></li>
@@ -31,26 +31,26 @@
                     <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#logs-modal" data-container-id="{{$c.ID}}" data-container-name="{{$c.Name}}"><i class="ri-file-list-3-line me-2"></i>Logs</button></li>
                     {{if $c.Running}}
                     <li>
-                        <form method="post" action="/containers/{{$c.ID}}/restart" class="js-operation" data-busy="Restarting…" data-confirm="Restart this container?">
+                        <form method="post" action="/containers/{{$c.ID}}/restart" class="js-operation" data-busy="Restarting" data-confirm="Restart this container?">
                             <input type="hidden" name="return" value="show" autocomplete="off">
                             <button type="submit" class="dropdown-item"><i class="ri-restart-line me-2"></i>Restart</button>
                         </form>
                     </li>
                     <li>
-                        <form method="post" action="/containers/{{$c.ID}}/stop" class="js-operation" data-busy="Stopping…" data-confirm="Stop this container?">
+                        <form method="post" action="/containers/{{$c.ID}}/stop" class="js-operation" data-busy="Stopping" data-confirm="Stop this container?">
                             <input type="hidden" name="return" value="show" autocomplete="off">
                             <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
                         </form>
                     </li>
                     {{else}}
                     <li>
-                        <form method="post" action="/containers/{{$c.ID}}/start" class="js-operation" data-busy="Starting…">
+                        <form method="post" action="/containers/{{$c.ID}}/start" class="js-operation" data-busy="Starting">
                             <input type="hidden" name="return" value="show" autocomplete="off">
                             <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Start</button>
                         </form>
                     </li>
                     <li>
-                        <form method="post" action="/containers/{{$c.ID}}/delete" class="js-operation" data-busy="Removing…" data-confirm="Remove this container? This cannot be undone.">
+                        <form method="post" action="/containers/{{$c.ID}}/delete" class="js-operation" data-busy="Removing" data-confirm="Remove this container? This cannot be undone.">
                             <input type="hidden" name="return" value="show" autocomplete="off">
                             <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Remove</button>
                         </form>

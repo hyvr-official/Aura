@@ -7,7 +7,7 @@
         <a href="/projects" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to projects</a>
 
         {{with .Data}}
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
             <h1 class="h3 mb-0 text-break">{{.Project.Name}}</h1>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 {{if eq (len .Folders) 1}}
@@ -97,7 +97,7 @@
                             <dd class="col-sm-8">
                                 {{if .Info.Branch}}
                                 {{if .Info.Detached}}<span class="badge text-bg-warning">Detached HEAD</span>{{else}}<span class="badge text-bg-primary">{{.Info.Branch}}</span>{{end}}
-                                {{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}
+                                {{else}}<span class="text-body-secondary">—</span>{{end}}
                             </dd>
                             <dt class="col-sm-4">Last commit</dt>
                             <dd class="col-sm-8">
@@ -108,7 +108,7 @@
                                     by {{.Info.Commit.AuthorName}}{{with .Info.Commit.AuthorEmail}} &lt;{{.}}&gt;{{end}}
                                     on {{.Info.Commit.DateLabel}}
                                 </div>
-                                {{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}
+                                {{else}}<span class="text-body-secondary">—</span>{{end}}
                             </dd>
                             {{end}}
                             {{end}}

@@ -1,8 +1,7 @@
 {{template "header" .}}
     <main class="container py-4">
         <div class="d-flex align-items-center justify-content-between mb-4">
-            <h1 class="h5 mb-0">Metrics</h1>
-            <span class="badge text-bg-secondary" id="metrics-live">Connecting</span>
+            <h1 class="h5 mb-0">Metrics <span class="badge-live-status text-secondary" id="metrics-live"><i class="ri-circle-fill"></i></span></h1>
         </div>
 
         <div class="row g-4">
@@ -68,7 +67,7 @@
                         </tr>
                     </thead>
                     <tbody id="process-rows">
-                        <tr><td colspan="7" class="text-center text-body-secondary py-4">Loading…</td></tr>
+                        <tr><td colspan="7" class="text-center text-body-secondary py-4">Loading</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -189,10 +188,8 @@
 
             function setLive(ok) {
                 $('#metrics-live')
-                    .toggleClass('text-bg-success', ok)
-                    .toggleClass('text-bg-danger', !ok)
-                    .removeClass('text-bg-secondary')
-                    .text(ok ? 'Live' : 'Offline');
+                    .toggleClass('text-success', ok)
+                    .toggleClass('text-danger', !ok);
             }
 
             function schedule(delay) {

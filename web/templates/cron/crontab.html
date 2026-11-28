@@ -6,7 +6,7 @@
         <a href="/cron" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to cron</a>
 
         {{with .Data}}
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
             <h1 class="h5 mb-0">Crontab <span class="text-body-secondary small ms-1">{{.User}}</span></h1>
             <div class="d-flex align-items-center gap-2">
                 <label for="crontab-user-select" class="form-label small text-body-secondary mb-0">User</label>
@@ -18,7 +18,7 @@
             </div>
         </div>
 
-        {{if .Saved}}<span hidden data-toast="success" data-toast-icon="ri-checkbox-circle-fill">Crontab saved.</span>{{end}}
+        {{if .Saved}}<span hidden data-toast="success" data-toast-icon="ri-checkbox-circle-fill">Crontab saved</span>{{end}}
 
         {{with .Error}}<span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill" data-toast-title="The crontab was not saved. The previous version is still active.">{{.}}</span>{{end}}
 
@@ -33,11 +33,10 @@
                         <div class="crontab-editor{{if .Error}} is-invalid{{end}}">
                             <textarea id="crontab-content" name="content" autocomplete="off">{{.Content}}</textarea>
                         </div>
-                        <div class="form-text">One job per line: <code>minute hour day-of-month month day-of-week command</code>. Lines ending in <code># aura-cron:&lt;id&gt;</code> are managed by Aura and the <code># aura-backup</code> line is recreated by Aura backups. The file is checked by <code>crontab</code> before it is installed.</div>
+                        <p class="form-helper-text mt-2"><i class="ri-information-line"></i> One job per line: <code>minute hour day-of-month month day-of-week command</code>. Lines ending in <code># aura-cron:&lt;id&gt;</code> are managed by Aura and the <code># aura-backup</code> line is recreated by Aura backups. The file is checked by <code>crontab</code> before it is installed.</p>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-secondary">Save crontab</button>
-                        <a href="/cron" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary ms-auto">Save crontab</button>
                     </div>
                 </form>
             </div>

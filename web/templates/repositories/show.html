@@ -5,15 +5,15 @@
 
         {{with .Data}}
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
-            <h1 class="h4 mb-0 text-break">{{.Repository.Name}}</h1>
+            <h1 class="h5 mb-0 text-break">{{.Repository.Name}}</h1>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 {{if .State.CanClone}}
-                <form method="post" action="/repositories/{{.Repository.ID}}/clone" class="js-operation" data-busy="Cloning…">
+                <form method="post" action="/repositories/{{.Repository.ID}}/clone" class="js-operation" data-busy="Cloning">
                     <button type="submit" class="btn btn-primary"><i class="ri-arrow-down-circle-line"></i> Clone</button>
                 </form>
                 {{end}}
                 {{if .State.IsRepo}}
-                <form method="post" action="/repositories/{{.Repository.ID}}/pull" class="js-operation" data-busy="Pulling…" data-confirm="Discard all local changes to tracked files and pull the latest changes?">
+                <form method="post" action="/repositories/{{.Repository.ID}}/pull" class="js-operation" data-busy="Pulling" data-confirm="Discard all local changes to tracked files and pull the latest changes?">
                     <button type="submit" class="btn btn-primary"><i class="ri-arrow-down-circle-line"></i> Pull</button>
                 </form>
                 {{end}}
@@ -57,7 +57,7 @@
                             <dd class="col-sm-8">
                                 {{if .Info.Branch}}
                                 {{if .Info.Detached}}<span class="badge text-bg-warning" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#change-branch-modal">Detached HEAD <i class="ri-arrow-left-right-line"></i></span>{{else}}<span class="badge text-bg-primary" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#change-branch-modal">{{.Info.Branch}} <i class="ri-arrow-left-right-line"></i></span>{{end}}
-                                {{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}
+                                {{else}}<span class="text-body-secondary">—</span>{{end}}
                             </dd>
                             <dt class="col-sm-4">Last commit</dt>
                             <dd class="col-sm-8">
@@ -68,7 +68,7 @@
                                     by {{.Info.Commit.AuthorName}}{{with .Info.Commit.AuthorEmail}} &lt;{{.}}&gt;{{end}}
                                     on {{.Info.Commit.DateLabel}}
                                 </div>
-                                {{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}
+                                {{else}}<span class="text-body-secondary">—</span>{{end}}
                             </dd>
                             {{end}}
                             <dt class="col-sm-4">Created</dt>
@@ -133,7 +133,7 @@
         {{if .State.IsRepo}}
         <div class="modal fade" id="change-branch-modal" tabindex="-1" aria-labelledby="change-branch-modal-label" aria-hidden="true" data-bs-backdrop="static">
             <div class="modal-dialog modal-fullscreen-md-down modal-dialog-centered">
-                <form method="post" action="/repositories/{{.Repository.ID}}/checkout" class="modal-content js-operation" autocomplete="off" data-busy="Switching…" data-confirm="Discard all local changes to tracked files and switch to the selected branch?">
+                <form method="post" action="/repositories/{{.Repository.ID}}/checkout" class="modal-content js-operation" autocomplete="off" data-busy="Switching" data-confirm="Discard all local changes to tracked files and switch to the selected branch?">
                     <div class="modal-header">
                         <h2 class="modal-title h6" id="change-branch-modal-label">Change branch</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
