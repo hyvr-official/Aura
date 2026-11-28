@@ -210,6 +210,23 @@ func (s *session) run(dir string, args ...string) error {
 	return nil
 }
 
+func (s *session) script(dir, script string) error {
+	fmt.Fprintf(&s.log, "$ %s\n", strings.TrimSpace(script))
+	cmd := exec.CommandContext(s.ctx, "bash", "-e", "-c", script)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if text := strings.TrimRight(string(out), "\n"); text != "" {
+		s.log.WriteString(text + "\n")
+	}
+	if errors.Is(s.ctx.Err(), context.DeadlineExceeded) {
+		return errors.New("operation timed out")
+	}
+	if err != nil {
+		return fmt.Errorf("commands: %v", err)
+	}
+	return nil
+}
+
 func (s *session) finish(err error) (string, error) {
 	if err != nil {
 		fmt.Fprintf(&s.log, "Failed: %v\n", err)
@@ -226,7 +243,7 @@ func (d *Docker) Deploy(p Project, f Folder) (string, error) {
 	}
 	defer done()
 	if f.IsCompose() {
-		return s.finish(s.run(f.Abs, "compose", "-f", f.ComposeFile, "up", "-d", "--build"))
+		return s.finish(s.script(f.Abs, p.DeployScript()))
 	}
 	name := ContainerName(p, f)
 	if err := s.run(f.Abs, "build", "-t", name, "."); err != nil {
@@ -243,7 +260,47 @@ func (d *Docker) Down(p Project, f Folder) (string, error) {
 	}
 	defer done()
 	if f.IsCompose() {
-		return s.finish(s.run(f.Abs, "compose", "-f", f.ComposeFile, "down"))
+		return s.finish(s.script(f.Abs, p.DownScript()))
 	}
 	return s.finish(s.run(f.Abs, "rm", "-f", ContainerName(p, f)))
+}
+
+const (
+	StatusRunning = "running"
+	StatusStopped = "stopped"
+	StatusUnknown = "unknown"
+)
+
+const statusTimeout = 15 * time.Second
+
+func (d *Docker) Status(p Project, f Folder) string {
+	docker, err := exec.LookPath("docker")
+	if err != nil {
+		return StatusUnknown
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), statusTimeout)
+	defer cancel()
+	if f.IsCompose() {
+		cmd := exec.CommandContext(ctx, docker, "compose", "ps", "--status", "running", "-q")
+		cmd.Dir = f.Abs
+		out, err := cmd.Output()
+		if err != nil {
+			return StatusUnknown
+		}
+		if strings.TrimSpace(string(out)) != "" {
+			return StatusRunning
+		}
+		return StatusStopped
+	}
+	out, err := exec.CommandContext(ctx, docker, "inspect", "-f", "{{.State.Running}}", ContainerName(p, f)).Output()
+	if err != nil {
+		if ctx.Err() != nil {
+			return StatusUnknown
+		}
+		return StatusStopped
+	}
+	if strings.TrimSpace(string(out)) == "true" {
+		return StatusRunning
+	}
+	return StatusStopped
 }

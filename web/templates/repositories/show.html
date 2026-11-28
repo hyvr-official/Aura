@@ -1,26 +1,24 @@
 {{template "header" .}}
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
     <link href="/static/css/repositories/show.css" rel="stylesheet">
     <main class="container py-4">
         <a href="/repositories" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to repositories</a>
 
         {{with .Data}}
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-4">
-            <h1 class="h3 mb-0 text-break">{{.Repository.Name}}</h1>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
+            <h1 class="h4 mb-0 text-break">{{.Repository.Name}}</h1>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 {{if .State.CanClone}}
                 <form method="post" action="/repositories/{{.Repository.ID}}/clone" class="js-operation" data-busy="Cloning…">
-                    <button type="submit" class="btn btn-secondary"><i class="ri-arrow-down-circle-line"></i> Clone</button>
+                    <button type="submit" class="btn btn-primary"><i class="ri-arrow-down-circle-line"></i> Clone</button>
                 </form>
                 {{end}}
                 {{if .State.IsRepo}}
                 <form method="post" action="/repositories/{{.Repository.ID}}/pull" class="js-operation" data-busy="Pulling…" data-confirm="Discard all local changes to tracked files and pull the latest changes?">
-                    <button type="submit" class="btn btn-secondary"><i class="ri-arrow-down-circle-line"></i> Pull</button>
+                    <button type="submit" class="btn btn-primary"><i class="ri-arrow-down-circle-line"></i> Pull</button>
                 </form>
                 {{end}}
                 <div class="dropdown header-context-dropdown">
-                    <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                    <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" href="/repositories/{{.Repository.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
                         {{if .State.IsRepo}}
@@ -73,8 +71,6 @@
                                 {{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}
                             </dd>
                             {{end}}
-                            <dt class="col-sm-4">Edit post pull commands</dt>
-                            <dd class="col-sm-8">{{with .Repository.PostPullCommands}}<pre class="post-pull-preview small bg-body-tertiary p-2 mb-0 rounded">{{.}}</pre>{{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}</dd>
                             <dt class="col-sm-4">Created</dt>
                             <dd class="col-sm-8 mb-0 text-body-secondary">{{formatTime .Repository.CreatedAt "2006-01-02 15:04"}}</dd>
                         </dl>
@@ -103,7 +99,10 @@
                         {{if .Repository.LastOutput}}
                         <pre class="operation-output bg-body-tertiary p-3 rounded mb-0">{{.Repository.LastOutput}}</pre>
                         {{else}}
-                        <p class="text-body-secondary mb-0">No operation has run yet.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No operation has run yet</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -116,86 +115,19 @@
                         <h2 class="h6 py-2 mb-0">Deploy key</h2>
                     </div>
                     <div class="card-body p-3">
-                        <p class="small text-body-secondary">Add this public key in GitHub under <strong>Repository → Settings → Deploy keys → Add deploy key</strong>. Aura uses it to clone and pull this repository.</p>
-                        <div id="">
-                            <textarea class="form-control deploy-key mb-3" id="deploy-key" rows="4" readonly autocomplete="off">{{.Repository.PublicKey}}</textarea>
-                        </div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-outline-primary js-copy" data-copy-target="#deploy-key">Copy key</button>
-                            <form method="post" action="/repositories/{{.Repository.ID}}/key" class="js-operation" data-busy="Generating…" data-confirm="Generate a new SSH key? The current key stops working and you must update the deploy key in GitHub.">
-                                <button type="submit" class="btn btn-outline-danger">Regenerate key</button>
+                        <p class="small text-body-secondary">Add this public key in GitHub or GitLab in repositories in deploy keys. Aura uses it to clone and pull this repository.</p>
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control" id="deploy-key" value="{{.Repository.PublicKey}}" readonly autocomplete="off">
+                            <form method="post" action="/repositories/{{.Repository.ID}}/key" class="d-flex js-operation" data-busy="" data-confirm="Generate a new SSH key? The current key stops working and you must update the deploy key in GitHub.">
+                                <button type="submit" class="btn btn-outline-secondary rounded-0 border-start-0"><i class="ri-loop-left-line"></i></button>
                             </form>
+                            <button type="button" class="btn btn-outline-secondary border-start-0 js-copy" data-copy-target="#deploy-key"><i class="ri-file-copy-line"></i></button>
                         </div>
-                        <p class="small text-body-secondary mt-3 mb-0 text-break">The private key is also stored at <code>~/.ssh/{{.Repository.KeyFileName}}</code> and set as <code>core.sshCommand</code> of the cloned folder, so you can run <code>git pull</code> from the command line inside <code>{{.Repository.Path}}</code>.</p>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> The private key is also stored at <code>~/.ssh/{{.Repository.KeyFileName}}</code> and set as <code>core.sshCommand</code> of the cloned folder, so you can run <code>git pull</code> from the command line inside <code>{{.Repository.Path}}</code>.</p>
                     </div>
                 </div>
                 {{end}}
 
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-transparent">
-                        <h2 class="h6 py-2 mb-0">Webhook</h2>
-                    </div>
-                    <div class="card-body p-3">
-                        <p class="small text-body-secondary">Add this URL as a webhook for push events. Every push to the current branch pulls the latest changes and runs the post pull commands.</p>
-                        {{if .WebhookURL}}
-                        <div class="input-group mb-3">
-                            <input type="text" class="form-control webhook-url" id="webhook-url" value="{{.WebhookURL}}" readonly autocomplete="off" aria-label="Webhook URL">
-                            <button type="button" class="btn btn-input border-start-0 js-copy" data-copy-target="#webhook-url"><i class="ri-file-copy-line"></i></button>
-                        </div>
-                        {{else}}
-                        <span hidden data-toast="warning" data-toast-icon="ri-alert-fill">The webhook URL could not be generated. Check the server logs.</span>
-                        {{end}}
-                        <p class="small text-body-secondary">Port <code>{{$.Data.WebhookPort}}</code> must be reachable from GitHub or GitLab. The URL uses Aura's self-signed certificate, so turn off SSL verification in the webhook settings.Change the host in the URL if this server is reached through a different address.</p>
-                        
-                        <div class="action-list">
-                            <button class="action-list-item" type="button" data-bs-toggle="modal" data-bs-target="#post-pull-modal">
-                                <i class="action-list-item-icon ri-terminal-line"></i>
-                                <span class="action-list-item-title">Post pull commands</span>
-                                <i class="action-list-item-arrow ri-arrow-right-s-line"></i>
-                            </button>
-                            <button class="action-list-item" type="button" data-bs-toggle="modal" data-bs-target="#activity-modal">
-                                <i class="action-list-item-icon ri-list-check-3"></i>
-                                <span class="action-list-item-title">View Activities</span>
-                                <i class="action-list-item-arrow ri-arrow-right-s-line"></i>
-                            </button>
-                            <form method="post" action="/repositories/{{.Repository.ID}}/webhook" class="js-operation" data-busy="Generating…" data-confirm="Generate a new webhook URL? The current URL stops working and you must update the webhook in GitHub or GitLab.">
-                                <button class="action-list-item" type="submit">
-                                    <i class="action-list-item-icon ri-loop-left-line"></i>
-                                    <span class="action-list-item-title">Regenerate URL</span>
-                                    <i class="action-list-item-arrow ri-arrow-right-s-line"></i>
-                                </button>
-                            </form>
-                        </div>
-                        
-                        <!-- <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#post-pull-modal">Post pull commands</button>
-                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#activity-modal">View Activities</button>
-                            <form method="post" action="/repositories/{{.Repository.ID}}/webhook" class="js-operation" data-busy="Generating…" data-confirm="Generate a new webhook URL? The current URL stops working and you must update the webhook in GitHub or GitLab.">
-                                <button type="submit" class="btn btn-outline-danger">Regenerate URL</button>
-                            </form>
-                        </div> -->
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="post-pull-modal" tabindex="-1" aria-labelledby="post-pull-modal-label" aria-hidden="true" data-bs-backdrop="static">
-            <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered">
-                <form method="post" action="/repositories/{{.Repository.ID}}/post-pull" class="modal-content" id="post-pull-form" autocomplete="off">
-                    <div class="modal-header">
-                        <h2 class="modal-title h6" id="post-pull-modal-label">Post pull commands</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="post-pull-editor">
-                            <textarea id="post_pull_commands" name="post_pull_commands" autocomplete="off">{{.Repository.PostPullCommands}}</textarea>
-                        </div>
-                        <div class="form-text">Bash commands run inside <code>{{.Repository.Path}}</code> after every successful pull, from the Pull button or the webhook. The pull is marked as failed if any command fails. Leave empty to run nothing.</div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="submit" class="btn btn-secondary">Save commands</button>
-                    </div>
-                </form>
             </div>
         </div>
 
@@ -227,149 +159,11 @@
             </div>
         </div>
         {{end}}
-
-        <div class="modal fade" id="activity-modal" tabindex="-1" aria-labelledby="activity-modal-label" aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h2 class="modal-title h6" id="activity-modal-label">Webhook activity</h2>
-                        <button type="button" class="btn-modal-header ms-auto" id="activity-refresh"><i class="ri-loop-left-line"></i></button>
-                        <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body p-0">
-                        {{if .WebhookLogs}}
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Received</th>
-                                        <th>Event</th>
-                                        <th>Ref</th>
-                                        <th>Status</th>
-                                        <th>Duration</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {{range .WebhookLogs}}
-                                    <tr>
-                                        <td class="text-nowrap">{{formatTime .StartedAt "2006-01-02 15:04:05"}}</td>
-                                        <td>{{with .Event}}{{.}}{{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}</td>
-                                        <td class="text-break">{{with .Ref}}<code>{{.}}</code>{{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}</td>
-                                        <td><span class="badge {{.StatusBadge}} text-capitalize">{{.Status}}</span></td>
-                                        <td>{{.Duration}}</td>
-                                        <td class="text-end">
-                                            <button type="button" class="table-row-action-btn" data-bs-toggle="modal" data-bs-target="#webhook-log-modal" data-log-target="#webhook-log-{{.ID}}" data-log-title="{{formatTime .StartedAt "2006-01-02 15:04:05"}}"><i class="ri-file-list-2-line"></i></button>
-                                            <textarea class="d-none" id="webhook-log-{{.ID}}" autocomplete="off">{{if .Log}}{{.Log}}{{else}}Running, no log yet.{{end}}</textarea>
-                                        </td>
-                                    </tr>
-                                    {{end}}
-                                </tbody>
-                            </table>
-                        </div>
-                        {{else}}
-                        <p class="text-body-secondary text-center py-5 mb-0">No webhook deliveries yet.</p>
-                        {{end}}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="webhook-log-modal" tabindex="-1" aria-labelledby="webhook-log-modal-label" aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h2 class="modal-title h5" id="webhook-log-modal-label">Webhook log <span class="text-body-secondary small ms-2" id="webhook-log-time"></span></h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="webhook-log-viewer">
-                            <textarea id="webhook-log-editor" autocomplete="off"></textarea>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
         {{end}}
     </main>
 {{template "footer" .}}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/shell/shell.min.js"></script>
     <script>
         $(function () {
-            var commandsEditor = CodeMirror.fromTextArea(document.getElementById('post_pull_commands'), {
-                mode: 'shell',
-                theme: 'material-darker',
-                lineNumbers: true,
-                indentUnit: 4
-            });
-
-            $('#post-pull-modal').on('shown.bs.modal', function () {
-                commandsEditor.refresh();
-                commandsEditor.focus();
-            });
-
-            $('#post-pull-form').on('submit', function () {
-                commandsEditor.save();
-                $(this).find('button[type="submit"]').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Saving…');
-            });
-
-            var logViewer = CodeMirror.fromTextArea(document.getElementById('webhook-log-editor'), {
-                mode: 'text/plain',
-                theme: 'material-darker',
-                lineNumbers: true,
-                lineWrapping: true,
-                readOnly: true
-            });
-
-            $('#webhook-log-modal').on('show.bs.modal', function (event) {
-                var button = $(event.relatedTarget);
-                logViewer.setValue($(button.data('log-target')).val());
-                $('#webhook-log-time').text(button.data('log-title'));
-            });
-
-            $('#webhook-log-modal').on('shown.bs.modal', function () {
-                logViewer.refresh();
-                logViewer.scrollIntoView({ line: logViewer.lastLine(), ch: 0 });
-            });
-
-            $('#webhook-log-modal').on('hidden.bs.modal', function () {
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('activity-modal')).show();
-            });
-
-            $('#activity-modal').on('hidden.bs.modal', function () {
-                if (location.hash === '#activity') {
-                    history.replaceState(null, '', location.pathname);
-                }
-            });
-
-            $('#activity-refresh').on('click', function () {
-                history.replaceState(null, '', location.pathname + '#activity');
-                location.reload();
-            });
-
-            if (location.hash === '#activity') {
-                bootstrap.Modal.getOrCreateInstance(document.getElementById('activity-modal')).show();
-            }
-
-            $('.js-copy').on('click', function () {
-                var button = $(this);
-                var field = $(button.data('copy-target'));
-                var label = button.data('label') || button.html();
-                button.data('label', label);
-                var done = function () {
-                    button.html('Copied');
-                    setTimeout(function () { button.html(label); }, 2000);
-                };
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(field.val()).then(done);
-                } else {
-                    field.trigger('select');
-                    document.execCommand('copy');
-                    done();
-                }
-            });
-
             $('form.js-operation').on('submit', function (event) {
                 var form = $(this);
                 var message = form.data('confirm');
@@ -378,7 +172,7 @@
                     return;
                 }
                 $('form.js-operation button[type="submit"]').prop('disabled', true);
-                form.find('button[type="submit"]').html('<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>' + $('<div>').text(form.data('busy')).html());
+                form.find('button[type="submit"]').empty().append(renderTemplate('tpl-spinner-button', { label: form.data('busy') }));
             });
         });
     </script>

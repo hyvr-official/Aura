@@ -276,14 +276,14 @@
                     return;
                 }
                 $('form.js-operation button[type="submit"]').prop('disabled', true);
-                form.find('button[type="submit"]').html('<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>' + $('<div>').text(form.data('busy')).html());
+                form.find('button[type="submit"]').empty().append(renderTemplate('tpl-spinner-button', { label: form.data('busy') }));
             });
 
             $('#env-toggle').on('click', function () {
                 var hidden = $('.env-value').first().hasClass('d-none');
                 $('.env-value').toggleClass('d-none', !hidden);
                 $('.env-mask').toggleClass('d-none', hidden);
-                $(this).html(hidden ? `<i class="ri-eye-off-line"></i>` : `<i class="ri-eye-line"></i>`);
+                $(this).empty().append(renderTemplate('tpl-eye-icon', { hidden: hidden }));
             });
         });
     </script>

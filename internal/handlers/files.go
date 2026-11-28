@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 
 	"aura/internal/files"
@@ -32,8 +33,30 @@ type fileContentResponse struct {
 	Size    string `json:"size"`
 }
 
+type fileBrowseCrumb struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+type fileBrowseEntry struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	IsDir  bool   `json:"isDir"`
+	IsLink bool   `json:"isLink"`
+	Size   string `json:"size"`
+}
+
+type fileBrowseResponse struct {
+	OK      bool              `json:"ok"`
+	Path    string            `json:"path"`
+	Parent  string            `json:"parent"`
+	Crumbs  []fileBrowseCrumb `json:"crumbs"`
+	Entries []fileBrowseEntry `json:"entries"`
+}
+
 type fileErrorResponse struct {
 	OK    bool   `json:"ok"`
+	Path  string `json:"path,omitempty"`
 	Error string `json:"error,omitempty"`
 }
 
@@ -128,6 +151,49 @@ func (h *Handlers) FilesContent(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *Handlers) FilesBrowse(w http.ResponseWriter, r *http.Request) {
+	dir, err := h.files.Resolve(r.URL.Query().Get("path"))
+	if err != nil {
+		dir = h.files.Root()
+	}
+	for !h.files.IsRoot(dir) {
+		if info, statErr := os.Stat(dir); statErr == nil && info.IsDir() {
+			break
+		}
+		dir = filepath.Dir(dir)
+	}
+	entries, err := h.files.List(dir)
+	if err != nil {
+		log.Printf("browse %s: %v", dir, err)
+		writeFileError(w, err)
+		return
+	}
+	onlyDirs := r.URL.Query().Get("type") == "dir"
+	response := fileBrowseResponse{
+		OK:      true,
+		Path:    dir,
+		Parent:  h.files.Parent(dir),
+		Crumbs:  []fileBrowseCrumb{},
+		Entries: []fileBrowseEntry{},
+	}
+	for _, crumb := range h.files.Breadcrumbs(dir) {
+		response.Crumbs = append(response.Crumbs, fileBrowseCrumb{Name: crumb.Name, Path: crumb.Path})
+	}
+	for _, entry := range entries {
+		if onlyDirs && !entry.IsDir {
+			continue
+		}
+		response.Entries = append(response.Entries, fileBrowseEntry{
+			Name:   entry.Name,
+			Path:   entry.Path,
+			IsDir:  entry.IsDir,
+			IsLink: entry.IsLink,
+			Size:   files.FormatSize(entry.Size),
+		})
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
 func (h *Handlers) FilesDownload(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Query().Get("path")
 	f, info, err := h.files.Open(p)
@@ -156,14 +222,22 @@ func (h *Handlers) FilesCreate(w http.ResponseWriter, r *http.Request) {
 		target, err = h.files.CreateDir(dir, name)
 	} else {
 		target, err = h.files.CreateFile(dir, name)
-		if err == nil {
+		if err == nil && !wantsJSON(r) {
 			http.Redirect(w, r, fileOpenURL(target)+"&status=created", http.StatusSeeOther)
 			return
 		}
 	}
 	if err != nil {
 		log.Printf("create %s in %s: %v", name, dir, err)
+		if wantsJSON(r) {
+			writeFileError(w, err)
+			return
+		}
 		h.fileRedirect(w, r, dir, fileErrorStatus(err))
+		return
+	}
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, fileErrorResponse{OK: true, Path: target})
 		return
 	}
 	h.fileRedirect(w, r, dir, "created")
@@ -175,7 +249,15 @@ func (h *Handlers) FilesRename(w http.ResponseWriter, r *http.Request) {
 	target, err := h.files.Rename(p, name)
 	if err != nil {
 		log.Printf("rename %s to %s: %v", p, name, err)
+		if wantsJSON(r) {
+			writeFileError(w, err)
+			return
+		}
 		h.fileRedirect(w, r, filepath.Dir(p), fileErrorStatus(err))
+		return
+	}
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, fileErrorResponse{OK: true, Path: target})
 		return
 	}
 	h.fileRedirect(w, r, filepath.Dir(target), "renamed")
@@ -185,10 +267,22 @@ func (h *Handlers) FilesDelete(w http.ResponseWriter, r *http.Request) {
 	p := r.PostFormValue("path")
 	if err := h.files.Delete(p); err != nil {
 		log.Printf("delete %s: %v", p, err)
+		if wantsJSON(r) {
+			writeFileError(w, err)
+			return
+		}
 		h.fileRedirect(w, r, filepath.Dir(p), fileErrorStatus(err))
 		return
 	}
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, fileErrorResponse{OK: true})
+		return
+	}
 	h.fileRedirect(w, r, filepath.Dir(p), "deleted")
+}
+
+func wantsJSON(r *http.Request) bool {
+	return r.Header.Get("X-Requested-With") == "XMLHttpRequest"
 }
 
 func (h *Handlers) FilesSave(w http.ResponseWriter, r *http.Request) {

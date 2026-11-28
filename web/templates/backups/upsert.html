@@ -22,6 +22,7 @@
                             {{range .Backup.Paths}}
                             <div class="input-group mb-2 path-row">
                                 <input type="text" class="form-control{{if index $.Data.Errors "Paths"}} is-invalid{{end}}" name="paths" autocomplete="off" value="{{.}}" placeholder="/var/www/html" aria-label="Path">
+                                <button type="button" class="btn btn-outline-secondary" data-path-picker="any" aria-label="Browse files and folders"><i class="ri-folder-open-line"></i></button>
                                 <button type="button" class="btn btn-outline-secondary path-remove" aria-label="Remove path"><i class="ri-delete-bin-line"></i></button>
                             </div>
                             {{end}}
@@ -69,8 +70,11 @@
 
                     <div id="local-fields" class="mb-3{{if not .Backup.IsLocal}} d-none{{end}}">
                         <label for="local_path" class="form-label">Local path <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control{{if index .Errors "LocalPath"}} is-invalid{{end}}" id="local_path" name="local_path" autocomplete="off" value="{{.Backup.LocalPath}}" placeholder="/mnt/backups">
-                        {{with index .Errors "LocalPath"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        <div class="input-group has-validation">
+                            <input type="text" class="form-control{{if index .Errors "LocalPath"}} is-invalid{{end}}" id="local_path" name="local_path" autocomplete="off" value="{{.Backup.LocalPath}}" placeholder="/mnt/backups">
+                            <button type="button" class="btn btn-outline-secondary" data-path-picker="dir" data-path-target="#local_path" aria-label="Browse folders"><i class="ri-folder-open-line"></i></button>
+                            {{with index .Errors "LocalPath"}}<div class="invalid-feedback">{{.}}</div>{{end}}
+                        </div>
                         <div class="form-text">The archive is moved to this folder, inside the source folder if one is given.</div>
                     </div>
 

@@ -20,6 +20,9 @@ type Project struct {
 	Path         string
 	RepositoryID int64
 
+	DeployCommands string
+	DownCommands   string
+
 	LastAction   string
 	LastFolder   string
 	LastOutput   string
@@ -29,7 +32,26 @@ type Project struct {
 	UpdatedAt time.Time
 }
 
+const (
+	DefaultDeployCommands = "docker compose up -d --build"
+	DefaultDownCommands   = "docker compose down"
+)
+
 var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
+
+func (p Project) DeployScript() string {
+	if strings.TrimSpace(p.DeployCommands) == "" {
+		return DefaultDeployCommands
+	}
+	return p.DeployCommands
+}
+
+func (p Project) DownScript() string {
+	if strings.TrimSpace(p.DownCommands) == "" {
+		return DefaultDownCommands
+	}
+	return p.DownCommands
+}
 
 func (p *Project) Normalize() {
 	p.Name = strings.TrimSpace(p.Name)
@@ -115,7 +137,7 @@ func NewStore(db *sql.DB) *Store {
 	return &Store{db: db}
 }
 
-const columns = "id, name, type, path, repository_id, last_action, last_folder, last_output, last_action_at, created_at, updated_at"
+const columns = "id, name, type, path, repository_id, deploy_commands, down_commands, last_action, last_folder, last_output, last_action_at, created_at, updated_at"
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -125,7 +147,7 @@ func scan(row scanner) (Project, error) {
 	var p Project
 	var lastActionAt sql.NullTime
 	err := row.Scan(
-		&p.ID, &p.Name, &p.Type, &p.Path, &p.RepositoryID,
+		&p.ID, &p.Name, &p.Type, &p.Path, &p.RepositoryID, &p.DeployCommands, &p.DownCommands,
 		&p.LastAction, &p.LastFolder, &p.LastOutput, &lastActionAt,
 		&p.CreatedAt, &p.UpdatedAt,
 	)
@@ -182,6 +204,17 @@ func (s *Store) Update(p *Project) error {
 		return err
 	}
 	p.UpdatedAt = now
+	return affected(res)
+}
+
+func (s *Store) UpdateCommands(id int64, deploy, down string) error {
+	res, err := s.db.Exec(
+		"UPDATE projects SET deploy_commands = ?, down_commands = ?, updated_at = ? WHERE id = ?",
+		deploy, down, time.Now().UTC(), id,
+	)
+	if err != nil {
+		return err
+	}
 	return affected(res)
 }
 

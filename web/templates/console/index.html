@@ -83,6 +83,29 @@
         </div>
     </div>
 {{template "footer" .}}
+    <template id="tpl-saved-empty">
+        <div class="list-group-item text-body-secondary small">No saved commands yet.</div>
+    </template>
+    <template id="tpl-saved-error">
+        <div class="list-group-item text-danger small">Failed to load saved commands.</div>
+    </template>
+    <template id="tpl-saved-command">
+        <div class="list-group-item d-flex align-items-center justify-content-between gap-2" data-id="[[ id ]]">
+            <button type="button" class="btn btn-link text-start text-decoration-none text-body fw-semibold text-truncate p-0 saved-command-title saved-paste" title="Paste into scratchpad">[[ title ]]</button>
+            <div class="dropdown table-context-dropdown flex-shrink-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item saved-run"><i class="ri-play-line me-2"></i>Run</button></li>
+                    <li><button type="button" class="dropdown-item saved-copy"><i class="ri-file-copy-line me-2"></i>Copy</button></li>
+                    <li><button type="button" class="dropdown-item saved-edit"><i class="ri-edit-line me-2"></i>Edit</button></li>
+                    <li><button type="button" class="dropdown-item dropdown-item-danger saved-delete"><i class="ri-delete-bin-line me-2"></i>Delete</button></li>
+                </ul>
+            </div>
+        </div>
+    </template>
+    <template id="tpl-copy-textarea">
+        <textarea readonly autocomplete="off"></textarea>
+    </template>
     <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
@@ -306,7 +329,7 @@
             }
 
             function fallbackCopy(text) {
-                var area = $('<textarea readonly autocomplete="off"></textarea>')
+                var area = renderTemplate('tpl-copy-textarea')
                     .val(text)
                     .css({ position: 'fixed', top: 0, left: 0, opacity: 0 })
                     .appendTo('body');
@@ -383,24 +406,12 @@
                 var ids = Object.keys(commands).map(Number).sort(function (a, b) { return b - a; });
                 $('#saved-count').text(ids.length);
                 if (ids.length === 0) {
-                    list.append($('<div class="list-group-item text-body-secondary small"></div>').text('No saved commands yet.'));
+                    list.append(renderTemplate('tpl-saved-empty'));
                     return;
                 }
                 ids.forEach(function (id) {
                     var c = commands[id];
-                    var item = $('<div class="list-group-item d-flex align-items-center justify-content-between gap-2"></div>').attr('data-id', id);
-                    var title = $('<button type="button" class="btn btn-link text-start text-decoration-none text-body fw-semibold text-truncate p-0 saved-command-title saved-paste"></button>')
-                        .text(titleFor(c))
-                        .attr('title', 'Paste into scratchpad');
-                    var menu = $('<div class="dropdown table-context-dropdown flex-shrink-0"></div>')
-                        .append($('<button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false"><i class="ri-more-2-line"></i></button>'))
-                        .append($('<ul class="dropdown-menu dropdown-menu-end"></ul>')
-                            .append($('<li><button type="button" class="dropdown-item saved-run"><i class="ri-play-line me-2"></i>Run</button></li>'))
-                            .append($('<li><button type="button" class="dropdown-item saved-copy"><i class="ri-file-copy-line me-2"></i>Copy</button></li>'))
-                            .append($('<li><button type="button" class="dropdown-item saved-edit"><i class="ri-edit-line me-2"></i>Edit</button></li>'))
-                            .append($('<li><button type="button" class="dropdown-item dropdown-item-danger saved-delete"><i class="ri-delete-bin-line me-2"></i>Delete</button></li>')));
-                    item.append(title).append(menu);
-                    list.append(item);
+                    list.append(renderTemplate('tpl-saved-command', { id: id, title: titleFor(c) }));
                 });
                 updateProgress();
             }
@@ -413,7 +424,7 @@
                         renderList();
                     })
                     .fail(function () {
-                        $('#saved-commands').empty().append($('<div class="list-group-item text-danger small"></div>').text('Failed to load saved commands.'));
+                        $('#saved-commands').empty().append(renderTemplate('tpl-saved-error'));
                     });
             }
 

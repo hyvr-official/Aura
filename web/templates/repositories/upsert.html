@@ -1,7 +1,7 @@
 {{template "header" .}}
     <main class="container py-4" style="max-width: 640px;">
         <a href="{{if .Data.Repository.ID}}/repositories/{{.Data.Repository.ID}}{{else}}/repositories{{end}}" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> {{if .Data.Repository.ID}}Back to repository{{else}}Back to repositories{{end}}</a>
-        <h1 class="h3 mt-2 mb-4">{{.Title}}</h1>
+        <h1 class="h4 mt-2 mb-4">{{.Title}}</h1>
 
         {{with .Data}}
         {{with index .Errors "General"}}
@@ -32,13 +32,16 @@
 
                     <div class="mb-4">
                         <label for="path" class="form-label">Folder path <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control{{if index .Errors "Path"}} is-invalid{{end}}" id="path" name="path" autocomplete="off" value="{{.Repository.Path}}" placeholder="/var/www/app" required>
-                        {{with index .Errors "Path"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <div class="input-group">
+                            <input type="text" class="form-control{{if index .Errors "Path"}} is-invalid{{end}}" id="path" name="path" autocomplete="off" value="{{.Repository.Path}}" placeholder="/var/www/app" required>
+                            <button type="button" class="btn btn-outline-secondary border-start-0" data-path-picker="dir" data-path-target="#path" aria-label="Browse folders"><i class="ri-folder-open-line"></i></button>
+                            {{with index .Errors "Path"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
                         <p class="form-helper-text"><i class="ri-information-line"></i> {{if .Repository.ID}}Changing the path does not move existing files.{{else}}The repository is cloned into this folder. It must be empty or not exist yet.{{end}}</p>
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="submit" class="btn btn-secondary ms-auto">{{if .Repository.ID}}Save changes{{else}}Create repository{{end}}</button>
+                        <button type="submit" class="btn btn-primary ms-auto">{{if .Repository.ID}}Save changes{{else}}Create repository{{end}}</button>
                     </div>
                 </form>
             </div>

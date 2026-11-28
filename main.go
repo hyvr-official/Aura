@@ -60,9 +60,6 @@ func main() {
 		log.Printf("No password set, open /setup to create one")
 	}
 	repos := repositories.NewStore(db)
-	if err := repos.FailInterruptedWebhookLogs(); err != nil {
-		log.Printf("webhook logs: mark interrupted: %v", err)
-	}
 	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, repositories.NewGit(), projects.NewStore(db), projects.NewDocker(), console.NewStore(db), timezones)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 
@@ -106,6 +103,7 @@ func main() {
 
 	mux.Handle("GET /files", protected(h.FilesIndex))
 	mux.Handle("GET /files/content", protected(h.FilesContent))
+	mux.Handle("GET /files/browse", protected(h.FilesBrowse))
 	mux.Handle("GET /files/download", protected(h.FilesDownload))
 	mux.Handle("POST /files/create", protected(h.FilesCreate))
 	mux.Handle("POST /files/rename", protected(h.FilesRename))
@@ -142,8 +140,6 @@ func main() {
 	mux.Handle("POST /repositories/{id}/pull", protected(h.RepositoriesPull))
 	mux.Handle("POST /repositories/{id}/checkout", protected(h.RepositoriesCheckout))
 	mux.Handle("POST /repositories/{id}/delete", protected(h.RepositoriesDelete))
-	mux.Handle("POST /repositories/{id}/webhook", protected(h.RepositoriesWebhookRegenerate))
-	mux.Handle("POST /repositories/{id}/post-pull", protected(h.RepositoriesPostPull))
 
 	mux.Handle("GET /projects", protected(h.ProjectsIndex))
 	mux.Handle("GET /projects/create", protected(h.ProjectsCreate))
@@ -152,6 +148,7 @@ func main() {
 	mux.Handle("GET /projects/{id}/edit", protected(h.ProjectsEdit))
 	mux.Handle("POST /projects/{id}", protected(h.ProjectsUpdate))
 	mux.Handle("POST /projects/{id}/pull", protected(h.ProjectsPull))
+	mux.Handle("POST /projects/{id}/settings", protected(h.ProjectsSettings))
 	mux.Handle("POST /projects/{id}/deploy", protected(h.ProjectsDeploy))
 	mux.Handle("POST /projects/{id}/down", protected(h.ProjectsDown))
 	mux.Handle("POST /projects/{id}/delete", protected(h.ProjectsDelete))
@@ -167,16 +164,6 @@ func main() {
 	mux.Handle("POST /settings/checks", protected(h.SettingsChecks))
 	mux.Handle("POST /settings/timezone", protected(h.SettingsTimezone))
 	mux.Handle("POST /settings/time-format", protected(h.SettingsTimeFormat))
-
-	hooks := http.NewServeMux()
-	hooks.HandleFunc("POST /hooks/{token}", h.WebhookReceive)
-	webhookAddr := ":" + cfg.WebhookPort
-	go func() {
-		log.Printf("Aura webhooks listening on https://localhost%s", webhookAddr)
-		if err := tlsconfig.Serve(webhookAddr, hooks, tlsCfg); err != nil {
-			log.Printf("webhook server: %v", err)
-		}
-	}()
 
 	addr := ":" + cfg.Port
 	log.Printf("Aura %s listening on https://localhost%s", version, addr)

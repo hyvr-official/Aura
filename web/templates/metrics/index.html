@@ -75,6 +75,20 @@
         </div>
     </main>
 {{template "footer" .}}
+    <template id="tpl-process-empty">
+        <tr><td colspan="7" class="text-center text-body-secondary py-4">No processes found.</td></tr>
+    </template>
+    <template id="tpl-process-row">
+        <tr>
+            <td class="ps-3 text-body-secondary">[[ pid ]]</td>
+            <td class="fw-semibold">[[ name ]]</td>
+            <td>[[ user ]]</td>
+            <td>[[ state ]]</td>
+            <td class="text-end">[[ cpu ]]</td>
+            <td class="text-end">[[ memPercent ]]</td>
+            <td class="text-end pe-3">[[ memory ]]</td>
+        </tr>
+    </template>
     <script>
         $(function () {
             var statsInterval = 3000;
@@ -146,19 +160,19 @@
             function renderProcesses(processes) {
                 var rows = $('#process-rows').empty();
                 if (!processes || processes.length === 0) {
-                    rows.append($('<tr>').append($('<td>', { colspan: 7, 'class': 'text-center text-body-secondary py-4' }).text('No processes found.')));
+                    rows.append(renderTemplate('tpl-process-empty'));
                     return;
                 }
                 $.each(processes, function (i, process) {
-                    rows.append($('<tr>').append(
-                        $('<td>', { 'class': 'ps-3 text-body-secondary' }).text(process.pid),
-                        $('<td>', { 'class': 'fw-semibold' }).text(process.name),
-                        $('<td>').text(process.user),
-                        $('<td>').text(process.state),
-                        $('<td>', { 'class': 'text-end' }).text(process.cpu.toFixed(1) + '%'),
-                        $('<td>', { 'class': 'text-end' }).text(process.memPercent.toFixed(1) + '%'),
-                        $('<td>', { 'class': 'text-end pe-3' }).text(formatBytes(process.memory))
-                    ));
+                    rows.append(renderTemplate('tpl-process-row', {
+                        pid: process.pid,
+                        name: process.name,
+                        user: process.user,
+                        state: process.state,
+                        cpu: process.cpu.toFixed(1) + '%',
+                        memPercent: process.memPercent.toFixed(1) + '%',
+                        memory: formatBytes(process.memory)
+                    }));
                 });
             }
 

@@ -36,6 +36,9 @@ type projectsShowData struct {
 	DirReady          bool
 	Folders           []projects.Folder
 	FoldersError      string
+	DockerStatus      string
+	DefaultDeploy     string
+	DefaultDown       string
 	Flash             string
 	FlashType         string
 }
@@ -53,6 +56,7 @@ var projectFlashes = map[string]string{
 	"pulled":         "Latest changes pulled.",
 	"deployed":       "Deployment finished.",
 	"stopped":        "Project is down.",
+	"settings_saved": "Settings saved.",
 	"failed":         "Operation failed. See the output below.",
 	"busy":           "Another operation is already running for this project.",
 	"invalid_folder": "Select a valid folder.",
@@ -105,9 +109,11 @@ func (h *Handlers) ProjectsShow(w http.ResponseWriter, r *http.Request) {
 	}
 	status := r.URL.Query().Get("status")
 	data := projectsShowData{
-		Project:   p,
-		Flash:     projectFlashes[status],
-		FlashType: projectFlashTypes[status],
+		Project:       p,
+		Flash:         projectFlashes[status],
+		FlashType:     projectFlashTypes[status],
+		DefaultDeploy: projects.DefaultDeployCommands,
+		DefaultDown:   projects.DefaultDownCommands,
 	}
 	if data.FlashType == "" {
 		data.FlashType = "success"
@@ -135,6 +141,9 @@ func (h *Handlers) ProjectsShow(w http.ResponseWriter, r *http.Request) {
 			data.FoldersError = err.Error()
 		}
 		data.Folders = folders
+		if len(folders) == 1 {
+			data.DockerStatus = h.docker.Status(p, folders[0])
+		}
 	}
 	h.render(w, http.StatusOK, "projects/show.html", page{
 		Title:  p.Name,
@@ -228,6 +237,31 @@ func (h *Handlers) ProjectsPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, target+"?status=pulled", http.StatusSeeOther)
+}
+
+func (h *Handlers) ProjectsSettings(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.findProject(w, r)
+	if !ok {
+		return
+	}
+	deploy := strings.TrimSpace(strings.ReplaceAll(r.PostFormValue("deploy_commands"), "\r\n", "\n"))
+	down := strings.TrimSpace(strings.ReplaceAll(r.PostFormValue("down_commands"), "\r\n", "\n"))
+	if deploy == projects.DefaultDeployCommands {
+		deploy = ""
+	}
+	if down == projects.DefaultDownCommands {
+		down = ""
+	}
+	err := h.projects.UpdateCommands(p.ID, deploy, down)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		serverError(w, "update project deploy and down commands", err)
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/projects/%d?status=settings_saved", p.ID), http.StatusSeeOther)
 }
 
 func (h *Handlers) ProjectsDeploy(w http.ResponseWriter, r *http.Request) {

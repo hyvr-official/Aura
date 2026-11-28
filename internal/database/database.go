@@ -82,19 +82,6 @@ func migrate(db *sql.DB) error {
 			updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
 
-		CREATE TABLE IF NOT EXISTS repository_webhook_logs (
-			id            INTEGER PRIMARY KEY AUTOINCREMENT,
-			repository_id INTEGER  NOT NULL,
-			event         TEXT     NOT NULL DEFAULT '',
-			ref           TEXT     NOT NULL DEFAULT '',
-			status        TEXT     NOT NULL,
-			log           TEXT     NOT NULL DEFAULT '',
-			started_at    DATETIME NOT NULL,
-			finished_at   DATETIME
-		);
-
-		CREATE INDEX IF NOT EXISTS idx_repository_webhook_logs_repository_id ON repository_webhook_logs (repository_id, id);
-
 		CREATE TABLE IF NOT EXISTS projects (
 			id             INTEGER PRIMARY KEY AUTOINCREMENT,
 			name           TEXT     NOT NULL,
@@ -136,10 +123,31 @@ func migrate(db *sql.DB) error {
 	if err := dropColumn(db, "backups", "path"); err != nil {
 		return err
 	}
+	if _, err := db.Exec("DROP TABLE IF EXISTS project_webhook_logs"); err != nil {
+		return err
+	}
+	if _, err := db.Exec("DROP TABLE IF EXISTS repository_webhook_logs"); err != nil {
+		return err
+	}
+	for _, column := range []string{"webhook_token", "post_pull_commands"} {
+		if err := dropColumn(db, "repositories", column); err != nil {
+			return err
+		}
+	}
 	if err := addColumns(db, "repositories", []string{
-		"webhook_token TEXT NOT NULL DEFAULT ''",
-		"post_pull_commands TEXT NOT NULL DEFAULT ''",
 		"visibility TEXT NOT NULL DEFAULT 'private'",
+	}); err != nil {
+		return err
+	}
+	for _, column := range []string{"url", "visibility", "public_key", "private_key", "webhook_token", "post_pull_commands"} {
+		if err := dropColumn(db, "projects", column); err != nil {
+			return err
+		}
+	}
+	if err := addColumns(db, "projects", []string{
+		"repository_id INTEGER NOT NULL DEFAULT 0",
+		"deploy_commands TEXT NOT NULL DEFAULT ''",
+		"down_commands TEXT NOT NULL DEFAULT ''",
 	}); err != nil {
 		return err
 	}

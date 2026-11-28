@@ -5,3 +5,21 @@
     word-break: break-word;
     font-size: .8125rem;
 }
+
+.commands-editor {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.commands-editor .CodeMirror {
+    height: 160px;
+    font-size: .875rem;
+}
+
+@media (max-width: 767.98px) {
+    .commands-editor .CodeMirror {
+        height: calc(50vh - 150px);
+        min-height: 120px;
+    }
+}
