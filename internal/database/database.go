@@ -104,6 +104,44 @@ func migrate(db *sql.DB) error {
 			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
 
+		CREATE TABLE IF NOT EXISTS webhooks (
+			id         INTEGER PRIMARY KEY AUTOINCREMENT,
+			name       TEXT     NOT NULL,
+			token      TEXT     NOT NULL,
+			created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks (token);
+
+		CREATE TABLE IF NOT EXISTS webhook_tasks (
+			id            INTEGER PRIMARY KEY AUTOINCREMENT,
+			webhook_id    INTEGER  NOT NULL,
+			type          TEXT     NOT NULL,
+			position      INTEGER  NOT NULL DEFAULT 0,
+			commands      TEXT     NOT NULL DEFAULT '',
+			repository_id INTEGER  NOT NULL DEFAULT 0,
+			container     TEXT     NOT NULL DEFAULT '',
+			state         TEXT     NOT NULL DEFAULT '',
+			created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+
+		CREATE INDEX IF NOT EXISTS idx_webhook_tasks_webhook_id ON webhook_tasks (webhook_id, position);
+
+		CREATE TABLE IF NOT EXISTS webhook_runs (
+			id          INTEGER PRIMARY KEY AUTOINCREMENT,
+			webhook_id  INTEGER  NOT NULL,
+			status      TEXT     NOT NULL,
+			log         TEXT     NOT NULL DEFAULT '',
+			remote_addr TEXT     NOT NULL DEFAULT '',
+			received_at DATETIME NOT NULL,
+			started_at  DATETIME,
+			finished_at DATETIME
+		);
+
+		CREATE INDEX IF NOT EXISTS idx_webhook_runs_webhook_id ON webhook_runs (webhook_id, id);
+
 		CREATE TABLE IF NOT EXISTS sessions (
 			token      TEXT    PRIMARY KEY,
 			expires_at INTEGER NOT NULL

@@ -1,0 +1,130 @@
+.webhook-task {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    background-color: transparent;
+}
+
+.task-handle {
+    cursor: grab;
+    color: var(--bs-secondary-color);
+    font-size: 1.125rem;
+    line-height: 1;
+    touch-action: none;
+}
+
+.task-handle:active {
+    cursor: grabbing;
+}
+
+.task-icon {
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    font-size: 1.125rem;
+    background: #131313;
+}
+
+.task-body {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.task-summary {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+}
+
+.task-summary .text-truncate {
+    min-width: 0;
+}
+
+.task-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+.webhook-task.sortable-ghost {
+    opacity: 1;
+}
+
+.webhook-task.sortable-chosen {
+    background-color: #2b2b2b;
+}
+
+.task-type-option {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    padding: .75rem;
+    text-align: left;
+    color: var(--bs-body-color);
+    background-color: transparent;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    transition: background-color .15s ease-in-out, border-color .15s ease-in-out;
+}
+
+.task-type-option:hover,
+.task-type-option:focus-visible {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: transparent;
+    outline: none;
+}
+
+.task-type-text {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.commands-editor {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.commands-editor.is-invalid {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.commands-editor .CodeMirror {
+    height: 240px;
+    font-size: .875rem;
+}
+
+.webhook-log-viewer {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.webhook-log-viewer .CodeMirror {
+    height: 60vh;
+    font-size: .8125rem;
+}
+
+@media (max-width: 767.98px) {
+    .webhook-task {
+        gap: .5rem;
+        padding: .75rem;
+    }
+
+    .commands-editor .CodeMirror {
+        height: calc(50vh - 150px);
+        min-height: 140px;
+    }
+
+    .webhook-log-viewer .CodeMirror {
+        height: calc(100vh - 140px);
+    }
+}

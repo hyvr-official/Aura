@@ -1,0 +1,508 @@
+{{template "header" .}}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
+    <link href="/static/css/webhooks/show.css" rel="stylesheet">
+    <main class="container py-4">
+        <a href="/webhooks" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to webhooks</a>
+
+        {{with .Data}}
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
+            <h1 class="h4 mb-0 text-break">{{.Webhook.Name}}</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activity-modal"><i class="ri-history-line"></i> Activity</button>
+                <div class="dropdown header-context-dropdown">
+                    <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#name-modal"><i class="ri-edit-line me-2"></i>Rename</button></li>
+                        <li>
+                            <form method="post" action="/webhooks/{{.Webhook.ID}}/delete" onsubmit="return confirm('Delete this webhook? Its URL stops working and its tasks and activity are removed.');">
+                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {{with .Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+        {{with .DockerError}}<span hidden data-toast="warning" data-toast-icon="ri-alert-fill">Could not list containers: {{.}}</span>{{end}}
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-transparent">
+                        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between my-1">
+                            <div class="d-flex align-items-center gap-2">
+                                <h2 class="h6 mb-0">Tasks</h2>
+                            </div>
+                            <button type="button" class="btn-modal-header ms-auto" data-bs-toggle="modal" data-bs-target="#task-picker-modal"><i class="ri-add-large-line"></i></button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        {{if .Tasks}}
+                        <div class="list-group list-group-flush webhook-task-list" id="task-list" data-order-url="/webhooks/{{.Webhook.ID}}/tasks/order">
+                            {{range $row := .Tasks}}
+                            <div class="list-group-item webhook-task" data-task-id="{{$row.Task.ID}}">
+                                <span class="task-handle" title="Drag to reorder"><i class="ri-draggable"></i></span>
+                                <span class="task-icon"><i class="{{$row.Task.Icon}}"></i></span>
+                                <div class="task-body">
+                                    <div class="fw-medium">{{$row.Task.TypeLabel}}</div>
+                                    <div class="task-summary small text-body-secondary">
+                                        {{if $row.Task.IsCommands}}
+                                        <code class="text-truncate">{{$row.Task.FirstCommand}}</code>{{if gt $row.Task.CommandLines 1}}<span class="text-nowrap">· {{$row.Task.CommandLines}} lines</span>{{end}}
+                                        {{else if $row.Task.IsPull}}
+                                        {{if $row.Missing}}<span class="badge text-bg-warning">Repository missing</span>{{else}}<a href="/repositories/{{$row.Task.RepositoryID}}" class="link-body-emphasis text-truncate text-decoration-none">{{$row.RepositoryName}}</a>{{end}}
+                                        {{else if $row.Task.IsContainer}}
+                                        <span class="text-nowrap {{$row.Task.StateClass}}">{{$row.Task.StateLabel}}</span> &bull;
+                                        <code class="text-truncate"> {{$row.Task.Container}}</code>
+                                        {{if $row.Missing}}<span class="badge text-bg-warning">Missing</span>{{end}}
+                                        {{end}}
+                                    </div>
+                                </div>
+                                <div class="task-actions">
+                                    <button type="button" class="table-row-action-btn task-edit" data-bs-toggle="tooltip" title="" data-bs-original-title="Edit" data-task-id="{{$row.Task.ID}}" data-task-type="{{$row.Task.Type}}" data-commands="{{$row.Task.Commands}}" data-repository-id="{{if $row.Task.RepositoryID}}{{$row.Task.RepositoryID}}{{end}}" data-container="{{$row.Task.Container}}" data-state="{{$row.Task.State}}"><i class="ri-edit-line"></i></button>
+                                    <form method="post" action="/webhooks/{{$.Data.Webhook.ID}}/tasks/{{$row.Task.ID}}/delete" class="d-inline" onsubmit="return confirm('Delete this task?');">
+                                        <button type="submit" class="table-row-action-btn text-danger" data-bs-toggle="tooltip" title="" data-bs-original-title="Delete"><i class="ri-delete-bin-line"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                            {{end}}
+                        </div>
+                        {{else}}
+                        <div class="text-center py-5">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No tasks yet</p>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-transparent">
+                        <h2 class="h6 py-2 mb-0">Webhook URL</h2>
+                    </div>
+                    <div class="card-body p-3">
+                        <p class="small text-body-secondary">Send a POST or GET request to this URL to run the tasks in order. Calls are queued and run one at a time.</p>
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control" id="webhook-url" value="{{.URL}}" readonly autocomplete="off">
+                            <form method="post" action="/webhooks/{{.Webhook.ID}}/token" class="d-flex js-operation" data-busy="" data-confirm="Generate a new URL? The current URL stops working and you must update it wherever it is used.">
+                                <button type="submit" class="btn btn-outline-secondary rounded-0 border-start-0" data-bs-toggle="tooltip" title="" data-bs-original-title="Regenerate"><i class="ri-loop-left-line"></i></button>
+                            </form>
+                            <button type="button" class="btn btn-outline-secondary border-start-0 js-copy" data-copy-target="#webhook-url" data-bs-toggle="tooltip" title="" data-bs-original-title="Copy"><i class="ri-file-copy-line"></i></button>
+                        </div>
+                        <p class="form-helper-text mb-0"><i class="ri-information-line"></i> Webhooks are received on a separate port. Open it in your firewall so services like GitHub or GitLab can reach this URL.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="name-modal" tabindex="-1" aria-labelledby="name-modal-label" aria-hidden="true" data-open="{{if .NameOpen}}1{{end}}">
+            <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+                <form method="post" action="/webhooks/{{.Webhook.ID}}" class="modal-content js-submit" id="name-form" autocomplete="off">
+                    <input type="hidden" name="return" value="show" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="name-modal-label">Rename webhook</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="webhook-name" class="form-label">Name</label>
+                        <input type="text" class="form-control{{if .NameErrors.Name}} is-invalid{{end}}" id="webhook-name" name="name" value="{{.NameForm}}" maxlength="200" required autocomplete="off">
+                        <div class="invalid-feedback">{{.NameErrors.Name}}</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="task-picker-modal" tabindex="-1" aria-labelledby="task-picker-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="task-picker-modal-label">Add task</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="d-flex flex-column gap-2">
+                            {{range .Types}}
+                            <button type="button" class="task-type-option" data-type="{{.Type}}" data-label="{{.Label}}">
+                                <span class="task-icon"><i class="{{.Icon}}"></i></span>
+                                <span class="task-type-text">
+                                    <span class="d-block fw-medium">{{.Label}}</span>
+                                    <span class="d-block small text-body-secondary">{{.Description}}</span>
+                                </span>
+                                <i class="ri-arrow-right-s-line text-body-secondary"></i>
+                            </button>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-label" aria-hidden="true" data-bs-backdrop="static" data-open="{{if .TaskOpen}}1{{end}}" data-task-id="{{if .TaskForm.ID}}{{.TaskForm.ID}}{{end}}" data-task-type="{{.TaskForm.Type}}" data-container="{{.TaskForm.Container}}" data-repository-id="{{if .TaskForm.RepositoryID}}{{.TaskForm.RepositoryID}}{{end}}" data-base-url="/webhooks/{{.Webhook.ID}}/tasks">
+            <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
+                <form method="post" action="/webhooks/{{.Webhook.ID}}/tasks" class="modal-content" id="task-form" autocomplete="off">
+                    <input type="hidden" name="type" id="task-type" value="{{.TaskForm.Type}}" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="task-modal-label">Add task</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{with .TaskErrors.Type}}<span hidden data-toast="danger">{{.}}</span>{{end}}
+                        <div class="task-fields" data-type="commands">
+                            <label class="form-label" for="task-commands">Commands</label>
+                            <div class="commands-editor{{if .TaskErrors.Commands}} is-invalid{{end}}" id="task-commands-box">
+                                <textarea id="task-commands" name="commands" autocomplete="off">{{.TaskForm.Commands}}</textarea>
+                            </div>
+                            <div class="invalid-feedback{{if .TaskErrors.Commands}} d-block{{end}}" id="task-commands-error">{{.TaskErrors.Commands}}</div>
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Bash commands, one per line, run from <code>/root</code>. The task fails if any command fails.</p>
+                        </div>
+                        <div class="task-fields" data-type="pull_repository">
+                            <label class="form-label" for="task-repository">Repository</label>
+                            <select class="form-select{{if .TaskErrors.RepositoryID}} is-invalid{{end}}" id="task-repository" name="repository_id" required autocomplete="off">
+                                <option value="">Select a repository</option>
+                                {{range .Repositories}}
+                                <option value="{{.ID}}"{{if eq $.Data.TaskForm.RepositoryID .ID}} selected{{end}}>{{.Name}}</option>
+                                {{end}}
+                            </select>
+                            <div class="invalid-feedback">{{.TaskErrors.RepositoryID}}</div>
+                            {{if not .Repositories}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> No repositories yet. <a href="/repositories/create" class="link-body-emphasis">Add a repository</a> first.</p>
+                            {{else}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Discards local changes to tracked files and pulls the latest changes of the current branch. The repository must be cloned.</p>
+                            {{end}}
+                        </div>
+                        <div class="task-fields" data-type="container_state">
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label" for="task-container">Container</label>
+                                    <select class="form-select{{if .TaskErrors.Container}} is-invalid{{end}}" id="task-container" name="container" required autocomplete="off"{{if .DockerMissing}} data-unavailable="1"{{end}}>
+                                        <option value="">Select a container</option>
+                                        {{range .Containers}}
+                                        <option value="{{.Name}}"{{if eq $.Data.TaskForm.Container .Name}} selected{{end}}>{{.Name}} · {{.Image}}</option>
+                                        {{end}}
+                                    </select>
+                                    <div class="invalid-feedback">{{.TaskErrors.Container}}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="task-state">State</label>
+                                    <select class="form-select{{if .TaskErrors.State}} is-invalid{{end}}" id="task-state" name="state" required autocomplete="off">
+                                        <option value="">Select a state</option>
+                                        {{range .States}}
+                                        <option value="{{.Value}}"{{if eq $.Data.TaskForm.State .Value}} selected{{end}}>{{.Label}}</option>
+                                        {{end}}
+                                    </select>
+                                    <div class="invalid-feedback">{{.TaskErrors.State}}</div>
+                                </div>
+                            </div>
+                            {{if .DockerMissing}}
+                            <p class="form-helper-text"><i class="ri-alert-line"></i> Docker is not installed on this server, so no containers can be selected.</p>
+                            {{else}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> The container is matched by its name, so it keeps working when the container is recreated with the same name.</p>
+                            {{end}}
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary" id="task-submit">Add task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="activity-modal" tabindex="-1" aria-labelledby="activity-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="activity-modal-label">Webhook activity</h2>
+                        <button type="button" class="btn-modal-header ms-auto" id="activity-refresh"><i class="ri-loop-left-line"></i></button>
+                        <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        {{if .Runs}}
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Received</th>
+                                        <th>Source</th>
+                                        <th>Status</th>
+                                        <th>Duration</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{range .Runs}}
+                                    <tr>
+                                        <td class="text-nowrap">{{formatTime .ReceivedAt "2006-01-02 15:04:05"}}</td>
+                                        <td class="text-break">{{with .RemoteAddr}}<code>{{.}}</code>{{else}}<span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>{{end}}</td>
+                                        <td><span class="badge {{.StatusBadge}} text-capitalize">{{.Status}}</span></td>
+                                        <td>{{.Duration}}</td>
+                                        <td class="text-end">
+                                            <button type="button" class="table-row-action-btn" data-bs-toggle="modal" data-bs-target="#webhook-log-modal" data-log-target="#webhook-log-{{.ID}}" data-log-title="{{formatTime .ReceivedAt "2006-01-02 15:04:05"}}"><i class="ri-file-list-2-line"></i></button>
+                                            <textarea class="d-none" id="webhook-log-{{.ID}}" autocomplete="off">{{if .Log}}{{.Log}}{{else if eq .Status "queued"}}Waiting in the queue, no log yet.{{else}}Running, no log yet.{{end}}</textarea>
+                                        </td>
+                                    </tr>
+                                    {{end}}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{else}}
+                        <p class="text-body-secondary text-center py-5 mb-0">No webhook deliveries yet.</p>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="webhook-log-modal" tabindex="-1" aria-labelledby="webhook-log-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="webhook-log-modal-label">Webhook log <span class="text-body-secondary small ms-2" id="webhook-log-time"></span></h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="webhook-log-viewer">
+                            <textarea id="webhook-log-editor" autocomplete="off"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{end}}
+
+        <template id="tpl-missing-option">
+            <option value="[[ value ]]">[[ label ]]</option>
+        </template>
+    </main>
+{{template "footer" .}}
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/shell/shell.min.js"></script>
+    <script>
+        $(function () {
+            function busy(button) {
+                var label = button.text();
+                button.prop('disabled', true).empty().append(renderTemplate('tpl-spinner-button', { label: label }));
+            }
+
+            $('form.js-operation').on('submit', function (event) {
+                var form = $(this);
+                var message = form.data('confirm');
+                if (message && !confirm(message)) {
+                    event.preventDefault();
+                    return;
+                }
+                busy(form.find('button[type="submit"]'));
+            });
+
+            $('form.js-submit').on('submit', function () {
+                busy($(this).find('button[type="submit"]'));
+            });
+
+            var nameModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('name-modal'));
+            $('#name-modal').on('shown.bs.modal', function () {
+                $('#webhook-name').trigger('focus');
+            });
+            $('#webhook-name').on('input', function () {
+                $(this).removeClass('is-invalid');
+            });
+            if ($('#name-modal').attr('data-open') === '1') {
+                nameModal.show();
+            }
+
+            var taskList = document.getElementById('task-list');
+            if (taskList) {
+                Sortable.create(taskList, {
+                    handle: '.task-handle',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    onEnd: function (event) {
+                        if (event.oldIndex === event.newIndex) {
+                            return;
+                        }
+                        var ids = [];
+                        $('#task-list .webhook-task').each(function (index) {
+                            ids.push($(this).attr('data-task-id'));
+                        });
+                        $.ajax({ url: $(taskList).attr('data-order-url'), method: 'POST', data: { ids: ids }, dataType: 'json' })
+                            .done(function (response) {
+                                if (response && response.ok) {
+                                    showToast('Task order saved.', 'success');
+                                    return;
+                                }
+                                orderFailed(response && response.error);
+                            })
+                            .fail(function (xhr) {
+                                orderFailed(xhr.responseJSON && xhr.responseJSON.error);
+                            });
+                    }
+                });
+            }
+
+            function orderFailed(message) {
+                showToast(message || 'Could not save the task order', 'danger');
+                setTimeout(function () { location.reload(); }, 1500);
+            }
+
+            var taskModalEl = document.getElementById('task-modal');
+            var taskModal = bootstrap.Modal.getOrCreateInstance(taskModalEl);
+            var pickerModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('task-picker-modal'));
+            var typeLabels = {};
+            $('.task-type-option').each(function () {
+                typeLabels[$(this).attr('data-type')] = $(this).attr('data-label');
+            });
+
+            var commandsEditor = CodeMirror.fromTextArea(document.getElementById('task-commands'), {
+                mode: 'shell',
+                theme: 'material-darker',
+                lineNumbers: true,
+                indentUnit: 4
+            });
+            commandsEditor.getInputField().setAttribute('autocomplete', 'off');
+            commandsEditor.on('change', function () {
+                $('#task-commands-box').removeClass('is-invalid');
+                $('#task-commands-error').removeClass('d-block');
+            });
+
+            function ensureOption(select, value, label) {
+                if (!value) {
+                    return;
+                }
+                var exists = select.find('option').filter(function () {
+                    return $(this).val() === String(value);
+                }).length > 0;
+                if (!exists) {
+                    select.append(renderTemplate('tpl-missing-option', { value: value, label: label }));
+                }
+            }
+
+            function showFields(type) {
+                $('#task-type').val(type);
+                $('.task-fields').each(function () {
+                    var section = $(this);
+                    var active = section.attr('data-type') === type;
+                    section.toggleClass('d-none', !active);
+                    section.find('input, select, textarea').each(function () {
+                        var field = $(this);
+                        field.prop('disabled', !active || field.attr('data-unavailable') === '1');
+                    });
+                });
+            }
+
+            function setTaskMode(type, id) {
+                var base = $(taskModalEl).attr('data-base-url');
+                $('#task-form').attr('action', id ? base + '/' + encodeURIComponent(id) : base);
+                $('#task-modal-label').text((id ? 'Edit task' : 'Add task') + ' · ' + (typeLabels[type] || ''));
+                $('#task-submit').text(id ? 'Update task' : 'Add task');
+                showFields(type);
+            }
+
+            function openTask(type, id, values) {
+                $('#task-form .is-invalid').removeClass('is-invalid');
+                $('#task-commands-error').removeClass('d-block');
+                setTaskMode(type, id);
+                ensureOption($('#task-repository'), values.repositoryId, 'Missing repository');
+                ensureOption($('#task-container'), values.container, values.container + ' (missing)');
+                commandsEditor.setValue(values.commands || '');
+                commandsEditor.clearHistory();
+                $('#task-repository').val(values.repositoryId || '');
+                $('#task-container').val(values.container || '');
+                $('#task-state').val(values.state || '');
+                taskModal.show();
+            }
+
+            $('.task-type-option').on('click', function () {
+                var type = $(this).attr('data-type');
+                $('#task-picker-modal').one('hidden.bs.modal', function () {
+                    openTask(type, null, { state: type === 'container_state' ? 'restart' : '' });
+                });
+                pickerModal.hide();
+            });
+
+            $('.task-edit').on('click', function () {
+                var button = $(this);
+                openTask(button.attr('data-task-type'), button.attr('data-task-id'), {
+                    commands: button.attr('data-commands'),
+                    repositoryId: button.attr('data-repository-id'),
+                    container: button.attr('data-container'),
+                    state: button.attr('data-state')
+                });
+            });
+
+            $('#task-form select').on('change', function () {
+                $(this).removeClass('is-invalid');
+            });
+
+            $('#task-modal').on('shown.bs.modal', function () {
+                commandsEditor.refresh();
+                if ($('#task-type').val() === 'commands') {
+                    commandsEditor.focus();
+                    commandsEditor.setCursor(commandsEditor.lineCount(), 0);
+                }
+            });
+
+            $('#task-form').on('submit', function () {
+                commandsEditor.save();
+                busy($('#task-submit'));
+            });
+
+            if ($(taskModalEl).attr('data-open') === '1') {
+                var openType = $(taskModalEl).attr('data-task-type');
+                setTaskMode(openType, $(taskModalEl).attr('data-task-id'));
+                var openContainer = $(taskModalEl).attr('data-container');
+                ensureOption($('#task-repository'), $(taskModalEl).attr('data-repository-id'), 'Missing repository');
+                ensureOption($('#task-container'), openContainer, openContainer + ' (missing)');
+                $('#task-repository').val($(taskModalEl).attr('data-repository-id') || '');
+                $('#task-container').val(openContainer || '');
+                taskModal.show();
+            } else {
+                showFields('commands');
+            }
+
+            var logViewer = CodeMirror.fromTextArea(document.getElementById('webhook-log-editor'), {
+                mode: 'text/plain',
+                theme: 'material-darker',
+                lineNumbers: true,
+                lineWrapping: true,
+                readOnly: true
+            });
+            logViewer.getInputField().setAttribute('autocomplete', 'off');
+
+            $('#webhook-log-modal').on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                logViewer.setValue($(button.data('log-target')).val());
+                $('#webhook-log-time').text(button.data('log-title'));
+            });
+
+            $('#webhook-log-modal').on('shown.bs.modal', function () {
+                logViewer.refresh();
+                logViewer.scrollIntoView({ line: logViewer.lastLine(), ch: 0 });
+            });
+
+            $('#webhook-log-modal').on('hidden.bs.modal', function () {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('activity-modal')).show();
+            });
+
+            $('#activity-modal').on('hidden.bs.modal', function () {
+                if (location.hash === '#activity') {
+                    history.replaceState(null, '', location.pathname + location.search);
+                }
+            });
+
+            $('#activity-refresh').on('click', function () {
+                $(this).prop('disabled', true).find('i').addClass('path-picker-spin');
+                location.replace(location.pathname + '#activity');
+                location.reload();
+            });
+
+            if (location.hash === '#activity') {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('activity-modal')).show();
+            }
+        });
+    </script>

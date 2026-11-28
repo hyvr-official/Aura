@@ -1,0 +1,138 @@
+{{template "header" .}}
+    <main class="container py-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h5 mb-0">Webhooks</h1>
+            </div>
+            <button type="button" class="btn btn-primary" id="webhook-new"><i class="ri-add-line"></i> New webhook</button>
+        </div>
+
+        {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+
+        <div class="card shadow-sm border-0">
+            {{if .Data.Webhooks}}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Tasks</th>
+                            <th>Last status</th>
+                            <th>Last run</th>
+                            <th>Created</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Data.Webhooks}}
+                        <tr>
+                            <td class="fw-medium"><a href="/webhooks/{{.Webhook.ID}}" class="link-body-emphasis text-decoration-none text-break">{{.Webhook.Name}}</a></td>
+                            <td class="text-nowrap"><span class="badge text-bg-secondary">{{.TaskCount}}</span></td>
+                            <td class="text-nowrap">
+                                {{if .HasRun}}
+                                <span class="badge {{.LastRun.StatusBadge}} text-capitalize">{{.LastRun.Status}}</span>
+                                {{else}}
+                                <span class="text-body-secondary small">Never</span>
+                                {{end}}
+                            </td>
+                            <td class="text-nowrap">
+                                {{if .HasRun}}
+                                <div class="small text-body-secondary">{{formatTime .LastRun.ReceivedAt "2006-01-02 15:04:05"}}</div>
+                                {{else}}
+                                <span class="text-body-secondary"><i class="ri-forbid-2-line"></i></span>
+                                {{end}}
+                            </td>
+                            <td class="text-nowrap text-body-secondary small">{{formatTime .Webhook.CreatedAt "2006-01-02 15:04"}}</td>
+                            <td class="text-end text-nowrap">
+                                <div class="dropdown table-context-dropdown">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="/webhooks/{{.Webhook.ID}}"><i class="ri-eye-line me-2"></i>View</a></li>
+                                        <li><button type="button" class="dropdown-item webhook-edit" data-webhook-id="{{.Webhook.ID}}" data-webhook-name="{{.Webhook.Name}}"><i class="ri-edit-line me-2"></i>Edit</button></li>
+                                        <li>
+                                            <form method="post" action="/webhooks/{{.Webhook.ID}}/delete" onsubmit="return confirm('Delete this webhook? Its URL stops working and its tasks and activity are removed.');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">No webhooks yet</p>
+            </div>
+            {{end}}
+        </div>
+
+        <div class="modal fade" id="webhook-modal" tabindex="-1" aria-labelledby="webhook-modal-label" aria-hidden="true" data-open="{{if .Data.FormOpen}}1{{end}}" data-edit-id="{{if .Data.EditID}}{{.Data.EditID}}{{end}}">
+            <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+                <form method="post" action="/webhooks" class="modal-content" id="webhook-form" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="webhook-modal-label">New webhook</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="webhook-name" class="form-label">Name</label>
+                        <input type="text" class="form-control{{if .Data.Errors.Name}} is-invalid{{end}}" id="webhook-name" name="name" value="{{.Data.Form.Name}}" maxlength="200" required autocomplete="off">
+                        <div class="invalid-feedback">{{.Data.Errors.Name}}</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary" id="webhook-submit">Create</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+{{template "footer" .}}
+    <script>
+        $(function () {
+            var modalEl = document.getElementById('webhook-modal');
+            var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+            function setMode(id) {
+                $('#webhook-form').attr('action', id ? '/webhooks/' + encodeURIComponent(id) : '/webhooks');
+                $('#webhook-modal-label').text(id ? 'Edit webhook' : 'New webhook');
+                $('#webhook-submit').text(id ? 'Update' : 'Create');
+            }
+
+            function openForm(id, name) {
+                $('#webhook-form .is-invalid').removeClass('is-invalid');
+                setMode(id);
+                $('#webhook-name').val(name);
+                modal.show();
+            }
+
+            $('#webhook-new').on('click', function () {
+                openForm(null, '');
+            });
+
+            $('.webhook-edit').on('click', function () {
+                openForm($(this).attr('data-webhook-id'), $(this).attr('data-webhook-name'));
+            });
+
+            $('#webhook-name').on('input', function () {
+                $(this).removeClass('is-invalid');
+            });
+
+            $('#webhook-modal').on('shown.bs.modal', function () {
+                $('#webhook-name').trigger('focus');
+            });
+
+            $('#webhook-form').on('submit', function () {
+                var button = $('#webhook-submit');
+                var label = button.text();
+                button.prop('disabled', true).empty().append(renderTemplate('tpl-spinner-button', { label: label }));
+            });
+
+            if ($('#webhook-modal').attr('data-open') === '1') {
+                setMode($('#webhook-modal').attr('data-edit-id'));
+                modal.show();
+            }
+        });
+    </script>

@@ -14,3 +14,9 @@
 - Add autocomplete="off" for all form input elements.
 - Ensure the entire UI is fully responsive and works smoothly across desktop, tablet, and mobile devices.
 - Ensure all database changes remain backward-compatible, allowing users to upgrade the application seamlessly.
+
+## Others
+
+Read llm\intro.md for more info about the project.
+Follow the code formatting guide in this path llm\rules\code_formatting_guide.md.
+Follow the development conventions guide in this path llm\rules\development_conventions.md.

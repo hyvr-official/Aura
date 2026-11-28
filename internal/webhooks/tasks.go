@@ -1,0 +1,287 @@
+package webhooks
+
+import (
+	"strings"
+	"time"
+
+	"aura/internal/containers"
+)
+
+const (
+	TypeCommands  = "commands"
+	TypePull      = "pull_repository"
+	TypeContainer = "container_state"
+)
+
+const (
+	StateStart   = "start"
+	StateRestart = "restart"
+	StateStop    = "stop"
+)
+
+const maxCommandsLength = 64 << 10
+
+type TaskType struct {
+	Type        string
+	Label       string
+	Icon        string
+	Description string
+}
+
+var taskTypes = []TaskType{
+	{Type: TypeCommands, Label: "Run commands", Icon: "ri-terminal-box-line", Description: "Run bash commands on the server."},
+	{Type: TypePull, Label: "Pull repository", Icon: "ri-git-repository-line", Description: "Pull the latest changes of a repository."},
+	{Type: TypeContainer, Label: "Change container state", Icon: "ri-box-3-line", Description: "Start, restart or stop a container."},
+}
+
+func Types() []TaskType {
+	return taskTypes
+}
+
+func typeInfo(t string) (TaskType, bool) {
+	for _, info := range taskTypes {
+		if info.Type == t {
+			return info, true
+		}
+	}
+	return TaskType{}, false
+}
+
+func ValidType(t string) bool {
+	_, ok := typeInfo(t)
+	return ok
+}
+
+type StateOption struct {
+	Value string
+	Label string
+}
+
+func States() []StateOption {
+	return []StateOption{
+		{Value: StateStart, Label: "Start"},
+		{Value: StateRestart, Label: "Restart"},
+		{Value: StateStop, Label: "Stop"},
+	}
+}
+
+func StateLabel(state string) string {
+	for _, option := range States() {
+		if option.Value == state {
+			return option.Label
+		}
+	}
+	return state
+}
+
+type Task struct {
+	ID           int64
+	WebhookID    int64
+	Type         string
+	Position     int
+	Commands     string
+	RepositoryID int64
+	Container    string
+	State        string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+func (t Task) TypeLabel() string {
+	if info, ok := typeInfo(t.Type); ok {
+		return info.Label
+	}
+	return t.Type
+}
+
+func (t Task) Icon() string {
+	if info, ok := typeInfo(t.Type); ok {
+		return info.Icon
+	}
+	return "ri-question-line"
+}
+
+func (t Task) StateLabel() string {
+	return StateLabel(t.State)
+}
+
+func (t Task) StateClass() string {
+	switch t.State {
+	case StateStart:
+		return "text-success"
+	case StateStop:
+		return "text-danger"
+	}
+	return "text-warning"
+}
+
+func (t Task) FirstCommand() string {
+	for _, line := range strings.Split(t.Commands, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			return line
+		}
+	}
+	return ""
+}
+
+func (t Task) CommandLines() int {
+	count := 0
+	for _, line := range strings.Split(t.Commands, "\n") {
+		if strings.TrimSpace(line) != "" {
+			count++
+		}
+	}
+	return count
+}
+
+func (t Task) IsCommands() bool  { return t.Type == TypeCommands }
+func (t Task) IsPull() bool      { return t.Type == TypePull }
+func (t Task) IsContainer() bool { return t.Type == TypeContainer }
+
+func (t *Task) Normalize() {
+	t.Type = strings.TrimSpace(t.Type)
+	t.Commands = strings.TrimSpace(strings.ReplaceAll(t.Commands, "\r\n", "\n"))
+	t.Container = strings.TrimSpace(t.Container)
+	t.State = strings.TrimSpace(t.State)
+	switch t.Type {
+	case TypeCommands:
+		t.RepositoryID, t.Container, t.State = 0, "", ""
+	case TypePull:
+		t.Commands, t.Container, t.State = "", "", ""
+	case TypeContainer:
+		t.Commands, t.RepositoryID = "", 0
+	}
+}
+
+func (t Task) Validate() map[string]string {
+	errs := map[string]string{}
+	switch t.Type {
+	case TypeCommands:
+		if t.Commands == "" {
+			errs["Commands"] = "Commands are required."
+		} else if len(t.Commands) > maxCommandsLength {
+			errs["Commands"] = "Commands are too long."
+		}
+	case TypePull:
+		if t.RepositoryID <= 0 {
+			errs["RepositoryID"] = "Select a repository."
+		}
+	case TypeContainer:
+		if t.Container == "" {
+			errs["Container"] = "Select a container."
+		} else if !containers.ValidID(t.Container) {
+			errs["Container"] = "Select a valid container."
+		}
+		switch t.State {
+		case StateStart, StateRestart, StateStop:
+		default:
+			errs["State"] = "Select a state."
+		}
+	default:
+		errs["Type"] = "Select a valid task."
+	}
+	return errs
+}
+
+const taskColumns = "id, webhook_id, type, position, commands, repository_id, container, state, created_at, updated_at"
+
+func scanTask(row scanner) (Task, error) {
+	var t Task
+	err := row.Scan(&t.ID, &t.WebhookID, &t.Type, &t.Position, &t.Commands, &t.RepositoryID, &t.Container, &t.State, &t.CreatedAt, &t.UpdatedAt)
+	return t, err
+}
+
+func (s *Store) ListTasks(webhookID int64) ([]Task, error) {
+	rows, err := s.db.Query("SELECT "+taskColumns+" FROM webhook_tasks WHERE webhook_id = ? ORDER BY position, id", webhookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []Task
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, t)
+	}
+	return list, rows.Err()
+}
+
+func (s *Store) GetTask(webhookID, id int64) (Task, error) {
+	return scanTask(s.db.QueryRow("SELECT "+taskColumns+" FROM webhook_tasks WHERE webhook_id = ? AND id = ?", webhookID, id))
+}
+
+func (s *Store) CountTasks() (map[int64]int, error) {
+	rows, err := s.db.Query("SELECT webhook_id, COUNT(*) FROM webhook_tasks GROUP BY webhook_id")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	counts := map[int64]int{}
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		counts[id] = n
+	}
+	return counts, rows.Err()
+}
+
+func (s *Store) CreateTask(t *Task) error {
+	now := time.Now().UTC()
+	var position int
+	if err := s.db.QueryRow("SELECT COALESCE(MAX(position), 0) + 1 FROM webhook_tasks WHERE webhook_id = ?", t.WebhookID).Scan(&position); err != nil {
+		return err
+	}
+	res, err := s.db.Exec(
+		`INSERT INTO webhook_tasks (webhook_id, type, position, commands, repository_id, container, state, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.WebhookID, t.Type, position, t.Commands, t.RepositoryID, t.Container, t.State, now, now,
+	)
+	if err != nil {
+		return err
+	}
+	t.ID, err = res.LastInsertId()
+	t.Position, t.CreatedAt, t.UpdatedAt = position, now, now
+	return err
+}
+
+func (s *Store) UpdateTask(t *Task) error {
+	now := time.Now().UTC()
+	res, err := s.db.Exec(
+		"UPDATE webhook_tasks SET commands = ?, repository_id = ?, container = ?, state = ?, updated_at = ? WHERE webhook_id = ? AND id = ?",
+		t.Commands, t.RepositoryID, t.Container, t.State, now, t.WebhookID, t.ID,
+	)
+	if err != nil {
+		return err
+	}
+	t.UpdatedAt = now
+	return affected(res)
+}
+
+func (s *Store) DeleteTask(webhookID, id int64) error {
+	res, err := s.db.Exec("DELETE FROM webhook_tasks WHERE webhook_id = ? AND id = ?", webhookID, id)
+	if err != nil {
+		return err
+	}
+	return affected(res)
+}
+
+func (s *Store) ReorderTasks(webhookID int64, ids []int64) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for i, id := range ids {
+		if _, err := tx.Exec("UPDATE webhook_tasks SET position = ? WHERE webhook_id = ? AND id = ?", i+1, webhookID, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
