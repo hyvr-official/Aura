@@ -137,7 +137,9 @@ func (h *Handlers) WebServerSSL(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.PostFormValue("email"))
 	data := webServerEditData{Site: site, Config: site.Config, Email: email}
 	switch {
-	case email != "" && !webserver.ValidEmail(email):
+	case email == "":
+		data.SSLError = "Email is required."
+	case !webserver.ValidEmail(email):
 		data.SSLError = "Enter a valid email address."
 	case !site.Enabled:
 		data.SSLError = "Enable the site before issuing or reissuing an SSL certificate."

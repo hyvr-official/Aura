@@ -1,15 +1,41 @@
 {{template "header" .}}
     <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css" rel="stylesheet">
     <link href="/static/css/webserver/edit.css" rel="stylesheet">
     <main class="container py-4" style="max-width: 960px;">
         <a href="/web-server" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to web server</a>
 
         {{with .Data}}
-        <div class="d-flex align-items-center gap-2 mt-2 mb-4">
-            <h1 class="h5 mb-0">{{.Site.Name}}</h1>
-            {{if .Site.Enabled}}<span class="badge text-bg-success">Enabled</span>{{else}}<span class="badge text-bg-secondary">Disabled</span>{{end}}
-            {{if .Site.SSL}}<span class="badge text-bg-success">SSL</span>{{end}}
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <h1 class="h5 mb-0 text-break">{{.Site.Name}}</h1>
+                {{if .Site.Enabled}}<span class="badge text-bg-success">Enabled</span>{{else}}<span class="badge text-bg-secondary">Disabled</span>{{end}}
+                {{if .Site.SSL}}<span class="badge text-bg-success">SSL</span>{{end}}
+            </div>
+            <div class="dropdown header-context-dropdown">
+                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#logs-modal"><i class="ri-file-list-3-line me-2"></i>View logs</button></li>
+                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ssl-modal"><i class="ri-shield-check-line me-2"></i>{{if .Site.SSL}}Reissue SSL certificate{{else}}Issue SSL certificate{{end}}</button></li>
+                    <li>
+                        {{if .Site.Enabled}}
+                        <form method="post" action="/web-server/{{.Site.Name}}/disable" class="js-operation" data-confirm="Disable this site?" data-busy="Disabling">
+                            <button type="submit" class="dropdown-item dropdown-item-warning"><i class="ri-pause-circle-line me-2"></i>Disable</button>
+                        </form>
+                        {{else}}
+                        <form method="post" action="/web-server/{{.Site.Name}}/enable" class="js-operation" data-busy="Enabling">
+                            <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Enable</button>
+                        </form>
+                        {{end}}
+                    </li>
+                    <li>
+                        <form method="post" action="/web-server/{{.Site.Name}}/delete" class="js-operation" data-confirm="Delete this site? Its config file will be removed." data-busy="Deleting">
+                            <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
         </div>
 
         {{with .TestOutput}}
@@ -24,49 +50,66 @@
                         <div class="config-editor{{if .TestOutput}} is-invalid{{end}}">
                             <textarea id="config" name="config" autocomplete="off">{{.Config}}</textarea>
                         </div>
-                        <div class="form-text">The config is checked with <code>nginx -t</code> before nginx is reloaded.</div>
+                        <p class="form-helper-text mt-2 mb-0"><i class="ri-information-line"></i> The config is checked with <code>nginx -t</code> before nginx is reloaded.</p>
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-secondary">Save changes</button>
-                        <a href="/web-server" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary ms-auto">Save changes</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div class="card shadow-sm border-0 mt-4">
-            <div class="card-body p-4">
-                {{if .Site.SSL}}
-                <h2 class="h5 mb-1">Reissue SSL certificate</h2>
-                <p class="text-body-secondary small mb-3">Forces certbot to request a new certificate for {{.Site.DomainsLabel}} and reinstall it. Let's Encrypt limits duplicate certificates to 5 per week.</p>
-                {{else}}
-                <h2 class="h5 mb-1">Issue SSL certificate</h2>
-                <p class="text-body-secondary small mb-3">Runs certbot for {{.Site.DomainsLabel}} and redirects HTTP to HTTPS. The domains must already point to this server.</p>
-                {{end}}
+        {{with .SSLError}}
+        <span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>
+        {{end}}
 
-                {{with .SSLError}}
-                <span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>
-                {{end}}
-
-                <form method="post" action="/web-server/{{.Site.Name}}/ssl" id="ssl-form" class="row g-2 align-items-end"{{if .Site.SSL}} data-confirm="Request a new SSL certificate for this site?"{{end}}>
-                    <div class="col-sm">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email" name="email" autocomplete="off" value="{{.Email}}" placeholder="admin@example.com">
+        <div class="modal fade" id="ssl-modal" tabindex="-1" aria-labelledby="ssl-modal-label" aria-hidden="true" data-bs-backdrop="static"{{if .SSLError}} data-open="1"{{end}}>
+            <div class="modal-dialog modal-fullscreen-md-down modal-dialog-centered">
+                <form method="post" action="/web-server/{{.Site.Name}}/ssl" class="modal-content js-operation" autocomplete="off"{{if .Site.SSL}} data-confirm="Request a new SSL certificate for this site?"{{end}} data-busy="Requesting certificate">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="ssl-modal-label">{{if .Site.SSL}}Reissue SSL certificate{{else}}Issue SSL certificate{{end}}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="col-sm-auto">
+                    <div class="modal-body">
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" autocomplete="off" value="{{.Email}}" placeholder="admin@example.com" required>
+                    </div>
+                    <div class="modal-footer">
                         {{if .Site.SSL}}
-                        <button type="submit" class="btn btn-outline-warning">Reissue certificate</button>
+                        <button type="submit" class="btn btn-primary text-nowrap">Reissue certificate</button>
                         {{else}}
-                        <button type="submit" class="btn btn-outline-success">Issue certificate</button>
+                        <button type="submit" class="btn btn-primary text-nowrap">Issue certificate</button>
                         {{end}}
                     </div>
                 </form>
             </div>
         </div>
+
+        <div class="modal fade" id="logs-modal" tabindex="-1" aria-labelledby="logs-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content overflow-hidden">
+                    <div class="modal-header py-2">
+                        <h2 class="modal-title h6" id="logs-modal-label">Logs <span class="badge-live-status text-success" id="logs-live"><i class="ri-circle-fill"></i></span></h2>
+                        <div class="btn-group btn-group-sm ms-auto me-3" role="group" aria-label="Log type">
+                            <input type="radio" class="btn-check" name="log-type" id="log-type-access" value="access" autocomplete="off" checked>
+                            <label class="btn btn-outline-secondary" for="log-type-access">Access</label>
+                            <input type="radio" class="btn-check" name="log-type" id="log-type-error" value="error" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="log-type-error">Error</label>
+                        </div>
+                        <button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <div class="xterm-box rounded-0 border-0" id="logs-terminal"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
         {{end}}
     </main>
 {{template "footer" .}}
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/nginx/nginx.min.js"></script>
     <script>
@@ -78,12 +121,104 @@
                 indentUnit: 4
             });
 
-            $('#config-form, #ssl-form').on('submit', function () {
-                var message = $(this).data('confirm');
-                if (message && !confirm(message)) {
-                    return false;
-                }
+            $('#config-form').on('submit', function () {
                 $(this).find('button[type="submit"]').prop('disabled', true).text('Working...');
+            });
+
+            $('form.js-operation').on('submit', function (event) {
+                var form = $(this);
+                var message = form.data('confirm');
+                if (message && !confirm(message)) {
+                    event.preventDefault();
+                    return;
+                }
+                $('form.js-operation button[type="submit"]').prop('disabled', true);
+                form.find('button[type="submit"]').empty().append(renderTemplate('tpl-spinner-button', { label: form.data('busy') }));
+            });
+
+            var sslModal = $('#ssl-modal');
+            if (sslModal.data('open')) {
+                bootstrap.Modal.getOrCreateInstance(sslModal[0]).show();
+            }
+
+            var siteName = '{{.Data.Site.Name}}';
+            var session = { term: null, fit: null, socket: null };
+
+            function socketUrl(path) {
+                var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+                return protocol + '://' + location.host + path;
+            }
+
+            function closeSocket() {
+                if (session.socket) {
+                    session.socket.onclose = null;
+                    session.socket.close();
+                    session.socket = null;
+                }
+                $('#logs-live').removeClass('text-success').addClass('text-secondary');
+            }
+
+            function connect() {
+                closeSocket();
+                session.term.reset();
+                var type = $('input[name="log-type"]:checked').val();
+                var socket = new WebSocket(socketUrl('/web-server/' + encodeURIComponent(siteName) + '/logs?type=' + type));
+                socket.binaryType = 'arraybuffer';
+                socket.onopen = function () {
+                    $('#logs-live').removeClass('text-secondary').addClass('text-success');
+                };
+                socket.onmessage = function (event) {
+                    if (typeof event.data === 'string') {
+                        session.term.write(event.data);
+                    } else {
+                        session.term.write(new Uint8Array(event.data));
+                    }
+                };
+                socket.onclose = function () {
+                    $('#logs-live').removeClass('text-success').addClass('text-secondary');
+                    if (session.term) {
+                        session.term.write('\r\n\x1b[90m[log stream ended]\x1b[0m\r\n');
+                    }
+                };
+                session.socket = socket;
+            }
+
+            $('#logs-modal').on('show.bs.modal', function () {
+                $('#log-type-access').prop('checked', true);
+            }).on('shown.bs.modal', function () {
+                session.term = new Terminal({
+                    disableStdin: true,
+                    convertEol: true,
+                    scrollback: 10000,
+                    fontSize: 14,
+                    fontFamily: 'Menlo, Consolas, "DejaVu Sans Mono", monospace',
+                    theme: { background: '#000000', foreground: '#e5e5e5' }
+                });
+                session.fit = new FitAddon.FitAddon();
+                session.term.loadAddon(session.fit);
+                session.term.open(document.getElementById('logs-terminal'));
+                session.fit.fit();
+                connect();
+            }).on('hidden.bs.modal', function () {
+                closeSocket();
+                if (session.term) {
+                    session.term.dispose();
+                    session.term = null;
+                }
+                session.fit = null;
+                $('#logs-terminal').empty();
+            });
+
+            $('input[name="log-type"]').on('change', function () {
+                if (session.term) {
+                    connect();
+                }
+            });
+
+            $(window).on('resize', function () {
+                if (session.term && session.fit) {
+                    session.fit.fit();
+                }
             });
         });
     </script>
