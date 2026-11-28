@@ -388,6 +388,7 @@ input::placeholder{
     border-radius: 0.5rem !important;
     box-shadow: none !important;
     outline: none !important;
+    border-color: var(--bs-border-color) !important;
 }
 
 .form-helper-text{
@@ -407,6 +408,30 @@ input::placeholder{
 .form-control:disabled{
     background-color: #131313;
     opacity: 0.5;
+}
+
+.form-switch .form-check-input:checked {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+}
+
+.form-switch .form-check-input{
+    width: 1.8em !important;
+    margin-left: -2.2em;
+    background-color: #4e4f4f !important;
+    border: none !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23919191'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input:checked{
+    background-color: #4e4f4f;
+    border-color: #4e4f4f;
+}
+
+.form-switch .form-check-input:focus{
+    background-color: #4e4f4f;
+    border-color: none;
+    box-shadow: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23919191'/%3e%3c/svg%3e");
 }
 
 /*-- card --*/
@@ -881,4 +906,24 @@ html .air-datepicker {
     --adp-btn-color-hover: var(--bs-primary);
     --adp-z-index: 2000;
     --adp-day-name-color: #4e4e4e;
+    --adp-btn-color: #ffffff;
+    --adp-border-color-inline: var(--bs-border-color);
+    --adp-cell-border-radius: 8px;
+    --adp-btn-color-hover: #ffffff;
+    --adp-cell-background-color-selected: #ffffff;
+}
+
+html .air-datepicker-cell.-current-{
+    color: #ffffff;
+    background: #252525;
+}
+
+html .air-datepicker-cell.-selected- {
+    color: #131313 !important;
+    border: none;
+    background: #fff !important;
+}
+
+html .air-datepicker--pointer::after{
+    background: #131313;
 }
