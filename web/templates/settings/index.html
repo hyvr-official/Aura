@@ -1,6 +1,6 @@
 {{template "header" .}}
     <main class="container py-4">
-        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
             <h1 class="h5 mb-0">Settings</h1>
         </div>
 
@@ -8,12 +8,14 @@
         {{with .Data.Error}}<span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>{{end}}
 
         <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-transparent">
+                <h2 class="h6 py-2 mb-0">Date and time</h2>
+            </div>
             <div class="card-body">
-                <h2 class="h5 mb-1">Timezone</h2>
-                <p class="text-body-secondary small mb-3">Timestamps across every module are shown in this timezone.</p>
-                <form method="post" action="/settings/timezone" autocomplete="off">
+                <form method="post" action="/settings" autocomplete="off">
                     <div class="row g-2 align-items-end">
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" for="timezone">Timezone</label>
                             <select class="form-select" id="timezone" name="timezone" autocomplete="off">
                                 <option value=""{{if eq .Data.Timezone ""}} selected{{end}}>Server default ({{.Data.ServerZone}})</option>
                                 {{$selected := .Data.Timezone}}
@@ -22,47 +24,30 @@
                                 {{end}}
                             </select>
                         </div>
-                        <div class="col-12 col-md-auto">
-                            <button type="submit" class="btn btn-secondary w-100">Save</button>
-                        </div>
-                    </div>
-                    <div class="form-text">Current time: {{formatTime .Data.Now "2006-01-02 15:04:05 MST"}}</div>
-                </form>
-            </div>
-        </div>
-
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-1">Time format</h2>
-                <p class="text-body-secondary small mb-3">Timestamps across every module are shown in this clock format.</p>
-                <form method="post" action="/settings/time-format" autocomplete="off">
-                    <div class="row g-2 align-items-end">
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" for="time_format">Time format</label>
                             <select class="form-select" id="time_format" name="time_format" autocomplete="off">
                                 <option value="12"{{if eq .Data.Clock "12"}} selected{{end}}>12-hour (03:04 PM)</option>
                                 <option value="24"{{if eq .Data.Clock "24"}} selected{{end}}>24-hour (15:04)</option>
                             </select>
                         </div>
-                        <div class="col-12 col-md-auto">
-                            <button type="submit" class="btn btn-secondary w-100">Save</button>
-                        </div>
                     </div>
                 </form>
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="btn btn-primary d-block ms-auto">Save date & time</button>
             </div>
         </div>
 
         <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <div class="d-flex flex-wrap gap-2 align-items-start justify-content-between mb-3">
-                    <div>
-                        <h2 class="h5 mb-1">System checks</h2>
-                        <p class="text-body-secondary small mb-0">Checks required packages, installs any that are missing, sets the backup cron and makes sure nginx is running. These also run during the initial setup.</p>
-                    </div>
-                    <button type="button" class="btn btn-secondary btn-sm" id="run-checks">
-                        <span class="spinner-border spinner-border-sm me-1 d-none" id="run-checks-spinner" aria-hidden="true"></span>
-                        <span id="run-checks-label">Run checks</span>
-                    </button>
-                </div>
+            <div class="card-header bg-transparent d-flex align-items-center justify-content-between">
+                <h2 class="h6 py-2 mb-0">System checks</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="run-checks">
+                    <span class="spinner-border spinner-border-sm me-1 d-none" id="run-checks-spinner" aria-hidden="true"></span>
+                    <span id="run-checks-label">Run checks</span>
+                </button>
+            </div>
+            <div class="card-body p-0">
                 <div id="checks-results">
                     {{template "checks_results" .Data.Report}}
                 </div>
@@ -86,7 +71,7 @@
                         $('#checks-results').html(html);
                     })
                     .fail(function () {
-                        showToast('Could not run checks. Check the server logs.', 'danger', 'ri-error-warning-fill');
+                        showToast('Could not run checks. Check the server logs', 'danger', 'ri-error-warning-fill');
                     })
                     .always(function () {
                         $btn.prop('disabled', false);

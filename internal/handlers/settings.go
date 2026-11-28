@@ -23,8 +23,7 @@ type settingsData struct {
 }
 
 var settingsFlashes = map[string]string{
-	"timezone_updated": "Timezone updated.",
-	"clock_updated":    "Time format updated.",
+	"settings_updated": "Settings updated.",
 }
 
 var settingsErrors = map[string]string{
@@ -52,7 +51,7 @@ func (h *Handlers) SettingsIndex(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handlers) SettingsTimezone(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) SettingsSave(w http.ResponseWriter, r *http.Request) {
 	if err := h.timezones.Save(r.PostFormValue("timezone")); err != nil {
 		if errors.Is(err, timezone.ErrInvalid) {
 			http.Redirect(w, r, "/settings?status=timezone_invalid", http.StatusSeeOther)
@@ -62,13 +61,6 @@ func (h *Handlers) SettingsTimezone(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/settings?status=timezone_failed", http.StatusSeeOther)
 		return
 	}
-	if err := backups.EnsureCron(); err != nil {
-		log.Printf("backup cron: %v", err)
-	}
-	http.Redirect(w, r, "/settings?status=timezone_updated", http.StatusSeeOther)
-}
-
-func (h *Handlers) SettingsTimeFormat(w http.ResponseWriter, r *http.Request) {
 	if err := h.timezones.SaveClock(r.PostFormValue("time_format")); err != nil {
 		if errors.Is(err, timezone.ErrInvalid) {
 			http.Redirect(w, r, "/settings?status=clock_invalid", http.StatusSeeOther)
@@ -78,7 +70,10 @@ func (h *Handlers) SettingsTimeFormat(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/settings?status=clock_failed", http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, "/settings?status=clock_updated", http.StatusSeeOther)
+	if err := backups.EnsureCron(); err != nil {
+		log.Printf("backup cron: %v", err)
+	}
+	http.Redirect(w, r, "/settings?status=settings_updated", http.StatusSeeOther)
 }
 
 func (h *Handlers) SettingsChecks(w http.ResponseWriter, r *http.Request) {
