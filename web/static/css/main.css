@@ -689,6 +689,7 @@ input::placeholder{
     font-weight: 600;
     font-family: "Space Grotesk", sans-serif;
 }
+
 /*-- path picker --*/
 
 .path-picker-crumbs{
@@ -847,4 +848,37 @@ input::placeholder{
     to{
         transform: rotate(360deg);
     }
+}
+
+/*-- air date picker --*/
+
+html .air-datepicker {
+    --adp-font-family: inherit;
+    --adp-background-color: var(--bs-body-bg);
+    --adp-background-color-hover: var(--bs-tertiary-bg);
+    --adp-background-color-active: var(--bs-secondary-bg);
+    --adp-background-color-in-range: rgba(var(--bs-primary-rgb), 0.2);
+    --adp-background-color-in-range-focused: rgba(var(--bs-primary-rgb), 0.3);
+    --adp-background-color-selected-other-month: rgba(var(--bs-primary-rgb), 0.5);
+    --adp-background-color-selected-other-month-focused: rgba(var(--bs-primary-rgb), 0.6);
+    --adp-color: var(--bs-body-color);
+    --adp-color-secondary: var(--bs-secondary-color);
+    --adp-color-other-month: var(--bs-secondary-color);
+    --adp-color-disabled: var(--bs-tertiary-color);
+    --adp-accent-color: var(--bs-primary);
+    --adp-border-color: var(--bs-border-color);
+    --adp-border-color-inner: var(--bs-border-color);
+    --adp-cell-background-color-hover: var(--bs-tertiary-bg);
+    --adp-cell-background-color-selected: var(--bs-primary);
+    --adp-cell-background-color-selected-hover: var(--bs-primary);
+    --adp-cell-background-color-in-range: rgba(var(--bs-primary-rgb), 0.2);
+    --adp-nav-action-color: var(--bs-body-color);
+    --adp-popup-background-color: var(--bs-body-bg);
+    --adp-popup-color: var(--bs-body-color);
+    --adp-time-track-color: var(--bs-secondary-bg);
+    --adp-time-day-period-color: var(--bs-secondary-color);
+    --adp-btn-color: var(--bs-primary);
+    --adp-btn-color-hover: var(--bs-primary);
+    --adp-z-index: 2000;
+    --adp-day-name-color: #4e4e4e;
 }

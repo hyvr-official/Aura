@@ -1,0 +1,292 @@
+{{template "header" .}}
+    <link href="https://cdn.jsdelivr.net/npm/air-datepicker@3.5.3/air-datepicker.css" rel="stylesheet">
+    <link href="/static/css/logs/index.css" rel="stylesheet">
+    <main class="container py-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h1 class="h5 mb-0">Logs <span class="badge-live-status text-secondary" id="logs-live"><i class="ri-circle-fill"></i></span></h1>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="logs-follow" autocomplete="off">
+                <label class="form-check-label" for="logs-follow">Live</label>
+            </div>
+        </div>
+
+        <form class="card shadow-sm border-0 mb-3" id="logs-filter" autocomplete="off" data-clock="{{.Data.Clock}}" data-now="{{.Data.Now}}">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="logs-from-display" class="form-label">From</label>
+                        <input type="text" class="form-control" id="logs-from-display" placeholder="Any time" readonly autocomplete="off">
+                        <input type="hidden" name="from" id="logs-from" value="{{.Data.Filter.From}}">
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="logs-to-display" class="form-label">To</label>
+                        <input type="text" class="form-control" id="logs-to-display" placeholder="Any time" readonly autocomplete="off">
+                        <input type="hidden" name="to" id="logs-to" value="{{.Data.Filter.To}}">
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="logs-unit" class="form-label">Unit</label>
+                        <select class="form-select" id="logs-unit" name="unit" autocomplete="off">
+                            <option value="">All units</option>
+                            {{range .Data.Units}}
+                            <option value="{{.}}"{{if eq . $.Data.Filter.Unit}} selected{{end}}>{{.}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label for="logs-priority" class="form-label">Level</label>
+                        <select class="form-select" id="logs-priority" name="priority" autocomplete="off">
+                            <option value="">All levels</option>
+                            <option value="0"{{if eq .Data.Filter.Priority "0"}} selected{{end}}>Emergency and above</option>
+                            <option value="1"{{if eq .Data.Filter.Priority "1"}} selected{{end}}>Alert and above</option>
+                            <option value="2"{{if eq .Data.Filter.Priority "2"}} selected{{end}}>Critical and above</option>
+                            <option value="3"{{if eq .Data.Filter.Priority "3"}} selected{{end}}>Error and above</option>
+                            <option value="4"{{if eq .Data.Filter.Priority "4"}} selected{{end}}>Warning and above</option>
+                            <option value="5"{{if eq .Data.Filter.Priority "5"}} selected{{end}}>Notice and above</option>
+                            <option value="6"{{if eq .Data.Filter.Priority "6"}} selected{{end}}>Info and above</option>
+                            <option value="7"{{if eq .Data.Filter.Priority "7"}} selected{{end}}>Debug and above</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-6">
+                        <label for="logs-search" class="form-label">Search</label>
+                        <input type="search" class="form-control" id="logs-search" name="q" maxlength="200" value="{{.Data.Filter.Search}}" placeholder="Search messages" autocomplete="off">
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-3">
+                        <label for="logs-lines" class="form-label">Entries</label>
+                        <select class="form-select" id="logs-lines" name="lines" autocomplete="off">
+                            <option value="100"{{if eq .Data.Filter.Lines 100}} selected{{end}}>100</option>
+                            <option value="200"{{if eq .Data.Filter.Lines 200}} selected{{end}}>200</option>
+                            <option value="500"{{if eq .Data.Filter.Lines 500}} selected{{end}}>500</option>
+                            <option value="1000"{{if eq .Data.Filter.Lines 1000}} selected{{end}}>1000</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-3">
+                        <label for="logs-order" class="form-label">Order</label>
+                        <select class="form-select" id="logs-order" name="order" autocomplete="off">
+                            <option value="newest"{{if eq .Data.Filter.Order "newest"}} selected{{end}}>Newest first</option>
+                            <option value="oldest"{{if eq .Data.Filter.Order "oldest"}} selected{{end}}>Oldest first</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-logs-range="hour">Last hour</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-logs-range="today">Today</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-logs-range="day">Last 24 hours</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-logs-range="week">Last 7 days</button>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="logs-reset">Reset</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="card shadow-sm border-0" id="logs-list">
+{{template "logs_list" .Data.List}}
+        </div>
+    </main>
+{{template "footer" .}}
+    <script src="https://cdn.jsdelivr.net/npm/air-datepicker@3.5.3/air-datepicker.js"></script>
+    <script>
+        $(function () {
+            var listInterval = 3000;
+            var $form = $('#logs-filter');
+            var twelveHour = $form.data('clock') === 12 || String($form.data('clock')) === '12';
+            var serverNow = parseStamp($form.data('now'));
+            var loadedAt = Date.now();
+            var requestId = 0;
+            var following = false;
+            var pending = null;
+            var pickers = {};
+            var pickTimer = null;
+
+            function pad(value) {
+                return value < 10 ? '0' + value : String(value);
+            }
+
+            function toStamp(date) {
+                return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+            }
+
+            function parseStamp(value) {
+                var match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(value || '');
+                if (!match) {
+                    return null;
+                }
+                return new Date(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]);
+            }
+
+            function now() {
+                if (!serverNow) {
+                    return new Date();
+                }
+                return new Date(serverNow.getTime() + (Date.now() - loadedAt));
+            }
+
+            function setLive(ok) {
+                $('#logs-live')
+                    .toggleClass('text-success', ok)
+                    .toggleClass('text-danger', !ok)
+                    .removeClass('text-secondary');
+            }
+
+            function syncUrl() {
+                var query = $form.serialize();
+                history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+            }
+
+            function rangeValid() {
+                var from = $('#logs-from').val();
+                var to = $('#logs-to').val();
+                return !from || !to || from <= to;
+            }
+
+            function loadList(silent) {
+                if (!rangeValid()) {
+                    showToast('The start of the range must be before its end.', 'danger');
+                    return;
+                }
+                var id = ++requestId;
+                var $list = $('#logs-list');
+                if (pending) {
+                    pending.abort();
+                }
+                pending = $.ajax({ url: '/logs/list', data: $form.serialize(), cache: false })
+                    .done(function (html, status, xhr) {
+                        if (id !== requestId) {
+                            return;
+                        }
+                        if (!xhr.getResponseHeader('X-Logs-List')) {
+                            location.reload();
+                            return;
+                        }
+                        var scrollTop = $list.find('.logs-scroller').scrollTop() || 0;
+                        $list.css('min-height', $list.outerHeight());
+                        $list.html(html);
+                        $list.find('.logs-scroller').scrollTop(silent ? scrollTop : 0);
+                        $list.css('min-height', '');
+                        setLive(true);
+                    })
+                    .fail(function (xhr, status) {
+                        if (status !== 'abort') {
+                            setLive(false);
+                        }
+                    });
+                syncUrl();
+            }
+
+            function followTick() {
+                if (following) {
+                    if (!document.hidden) {
+                        loadList(true);
+                    }
+                    setTimeout(followTick, listInterval);
+                }
+            }
+
+            function setRange(from, to) {
+                pickers.from.clear({ silent: true });
+                pickers.to.clear({ silent: true });
+                $('#logs-from, #logs-to').val('');
+                if (from) {
+                    pickers.from.selectDate(from, { silent: true });
+                    $('#logs-from').val(toStamp(from));
+                }
+                if (to) {
+                    pickers.to.selectDate(to, { silent: true });
+                    $('#logs-to').val(toStamp(to));
+                }
+                loadList(false);
+            }
+
+            var localeEn = {
+                days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+                daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                daysMin: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+                months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+                monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                today: 'Today',
+                clear: 'Clear',
+                dateFormat: 'MM/dd/yyyy',
+                timeFormat: 'hh:mm aa',
+                firstDay: 0
+            };
+
+            function makePicker(displayId, hiddenId, initial) {
+                return new AirDatepicker(displayId, {
+                    locale: localeEn,
+                    timepicker: true,
+                    timeFormat: twelveHour ? 'hh:mm aa' : 'HH:mm',
+                    dateFormat: 'yyyy-MM-dd',
+                    autoClose: false,
+                    isMobile: window.matchMedia('(max-width: 575.98px)').matches,
+                    buttons: ['clear'],
+                    selectedDates: initial ? [initial] : [],
+                    onSelect: function (params) {
+                        $(hiddenId).val(params.date ? toStamp(params.date) : '');
+                        clearTimeout(pickTimer);
+                        pickTimer = setTimeout(function () {
+                            loadList(false);
+                        }, 600);
+                    }
+                });
+            }
+
+            pickers.from = makePicker('#logs-from-display', '#logs-from', parseStamp($('#logs-from').val()));
+            pickers.to = makePicker('#logs-to-display', '#logs-to', parseStamp($('#logs-to').val()));
+
+            $('[data-logs-range]').on('click', function () {
+                var end = now();
+                var start = new Date(end.getTime());
+                switch ($(this).data('logs-range')) {
+                    case 'hour':
+                        start.setHours(start.getHours() - 1);
+                        break;
+                    case 'today':
+                        start.setHours(0, 0, 0, 0);
+                        break;
+                    case 'day':
+                        start.setDate(start.getDate() - 1);
+                        break;
+                    case 'week':
+                        start.setDate(start.getDate() - 7);
+                        break;
+                }
+                setRange(start, end);
+            });
+
+            $('#logs-reset').on('click', function () {
+                $('#logs-unit, #logs-priority, #logs-search').val('');
+                $('#logs-lines').val('200');
+                $('#logs-order').val('newest');
+                setRange(null, null);
+            });
+
+            $form.on('submit', function (event) {
+                event.preventDefault();
+                loadList(false);
+            });
+
+            $('#logs-unit, #logs-priority, #logs-lines, #logs-order').on('change', function () {
+                loadList(false);
+            });
+
+            var searchTimer = null;
+            $('#logs-search').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () {
+                    loadList(false);
+                }, 400);
+            });
+
+            $('#logs-follow').on('change', function () {
+                following = this.checked;
+                if (following) {
+                    followTick();
+                }
+            });
+
+            setLive(true);
+        });
+    </script>

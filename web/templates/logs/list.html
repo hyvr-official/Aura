@@ -1,0 +1,39 @@
+{{define "logs_list"}}
+            {{if .JournalMissing}}
+            <div class="card-body text-center py-5">
+                <p class="text-warning mb-0">journalctl is not available on this server.</p>
+            </div>
+            {{else if .Error}}
+            <div class="card-body text-center py-5">
+                <p class="text-danger mb-0">{{.Error}}</p>
+            </div>
+            {{else if .Entries}}
+            <div class="table-responsive logs-scroller">
+                <table class="table table-hover align-middle mb-0 logs-table" data-count="{{len .Entries}}">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Level</th>
+                            <th>Unit</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Entries}}
+                        <tr class="log-row log-{{.Class}}">
+                            <td class="text-nowrap text-body-secondary font-monospace small">{{formatTime .Time "2006-01-02 15:04:05"}}</td>
+                            <td class="text-nowrap"><span class="badge text-bg-{{.Class}}">{{.Level}}</span></td>
+                            <td class="text-nowrap text-truncate small" style="max-width: 220px;" title="{{.Unit}}{{if .PID}}[{{.PID}}]{{end}}">{{.Unit}}{{if .PID}}<span class="text-body-secondary">[{{.PID}}]</span>{{end}}</td>
+                            <td class="log-message font-monospace small">{{.Message}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon" alt="">
+                <p class="text-body-secondary mb-0 mt-2">No log entries match these filters.</p>
+            </div>
+            {{end}}
+{{end}}

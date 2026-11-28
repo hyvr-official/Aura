@@ -1,0 +1,42 @@
+.logs-scroller {
+    max-height: 65vh;
+    overflow: auto;
+}
+
+.logs-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bs-tertiary-bg);
+}
+
+.logs-table .log-message {
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-width: 280px;
+}
+
+.logs-table .log-row > td:first-child {
+    border-left: 3px solid transparent;
+}
+
+.logs-table .log-danger > td:first-child {
+    border-left-color: var(--bs-danger);
+}
+
+.logs-table .log-warning > td:first-child {
+    border-left-color: var(--bs-warning);
+}
+
+.logs-table .log-info > td:first-child {
+    border-left-color: var(--bs-info);
+}
+
+.logs-table .log-secondary > td:first-child {
+    border-left-color: var(--bs-secondary);
+}
+
+#logs-from-display,
+#logs-to-display {
+    cursor: pointer;
+}

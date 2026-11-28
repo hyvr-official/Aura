@@ -153,6 +153,9 @@ func main() {
 	mux.Handle("POST /services/{name}/disable", protected(h.ServicesDisable))
 	mux.Handle("POST /services/{name}/delete", protected(h.ServicesDelete))
 
+	mux.Handle("GET /logs", protected(h.LogsIndex))
+	mux.Handle("GET /logs/list", protected(h.LogsList))
+
 	mux.Handle("GET /repositories", protected(h.RepositoriesIndex))
 	mux.Handle("GET /repositories/create", protected(h.RepositoriesCreate))
 	mux.Handle("POST /repositories", protected(h.RepositoriesStore))
