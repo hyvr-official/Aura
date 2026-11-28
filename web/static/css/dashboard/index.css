@@ -4,7 +4,7 @@
 
 .module-card:hover {
     transform: translateY(-2px);
-    background-color: var(--bs-secondary-bg);
+    background-color: #2b2b2b;
     box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .35) !important;
 }
 
@@ -16,11 +16,9 @@
     align-items: center;
     justify-content: center;
     border-radius: .5rem;
-    background-color: var(--bs-tertiary-bg);
+    background-color: #131313;
     color: var(--bs-emphasis-color);
     font-size: 1.4rem;
-}
-
-.module-card:hover .module-card-icon {
-    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
 }
