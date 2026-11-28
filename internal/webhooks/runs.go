@@ -12,7 +12,7 @@ const (
 	RunFailed  = "failed"
 )
 
-const runLimit = 50
+const runLimit = 30
 
 type Run struct {
 	ID         int64
@@ -74,13 +74,27 @@ func (s *Store) CreateRun(webhookID int64, remoteAddr string) (Run, error) {
 	if err != nil {
 		return r, err
 	}
-	_, err = s.db.Exec(
+	return r, s.pruneRuns(webhookID)
+}
+
+func (s *Store) pruneRuns(webhookID int64) error {
+	_, err := s.db.Exec(
 		`DELETE FROM webhook_runs WHERE webhook_id = ? AND status NOT IN (?, ?) AND id NOT IN (
 			SELECT id FROM webhook_runs WHERE webhook_id = ? ORDER BY id DESC LIMIT ?
 		)`,
 		webhookID, RunQueued, RunRunning, webhookID, runLimit,
 	)
-	return r, err
+	return err
+}
+
+func (s *Store) PruneAllRuns() error {
+	_, err := s.db.Exec(
+		`DELETE FROM webhook_runs WHERE status NOT IN (?, ?) AND id NOT IN (
+			SELECT newer.id FROM webhook_runs AS newer WHERE newer.webhook_id = webhook_runs.webhook_id ORDER BY newer.id DESC LIMIT ?
+		)`,
+		RunQueued, RunRunning, runLimit,
+	)
+	return err
 }
 
 func (s *Store) GetRun(id int64) (Run, error) {
@@ -114,7 +128,10 @@ func (s *Store) FinishRun(r *Run) error {
 	if err != nil {
 		return err
 	}
-	return affected(res)
+	if err := affected(res); err != nil {
+		return err
+	}
+	return s.pruneRuns(r.WebhookID)
 }
 
 func (s *Store) FailInterruptedRuns() error {

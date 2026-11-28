@@ -28,6 +28,7 @@ type Runner struct {
 	git    *repositories.Git
 	mu     sync.Mutex
 	queue  []int64
+	busy   bool
 	signal chan struct{}
 	once   sync.Once
 }
@@ -42,29 +43,35 @@ func (r *Runner) Start() {
 	})
 }
 
-func (r *Runner) Enqueue(w Webhook, remoteAddr string) (Run, error) {
+func (r *Runner) Enqueue(w Webhook, remoteAddr string) (Run, int, error) {
 	run, err := r.store.CreateRun(w.ID, remoteAddr)
 	if err != nil {
-		return run, err
+		return run, 0, err
 	}
 	r.mu.Lock()
 	r.queue = append(r.queue, run.ID)
+	position := len(r.queue)
+	if r.busy {
+		position++
+	}
 	r.mu.Unlock()
 	select {
 	case r.signal <- struct{}{}:
 	default:
 	}
-	return run, nil
+	return run, position, nil
 }
 
 func (r *Runner) next() (int64, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.queue) == 0 {
+		r.busy = false
 		return 0, false
 	}
 	id := r.queue[0]
 	r.queue = r.queue[1:]
+	r.busy = true
 	return id, true
 }
 

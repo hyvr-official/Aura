@@ -66,6 +66,9 @@ func main() {
 	if err := webhookStore.FailInterruptedRuns(); err != nil {
 		log.Printf("webhook runs: mark interrupted: %v", err)
 	}
+	if err := webhookStore.PruneAllRuns(); err != nil {
+		log.Printf("webhook runs: prune: %v", err)
+	}
 	hookRunner := webhooks.NewRunner(webhookStore, repos, git)
 	hookRunner.Start()
 	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, projects.NewStore(db), projects.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner)

@@ -254,28 +254,22 @@ func (h *Handlers) WebhookTasksOrder(w http.ResponseWriter, r *http.Request) {
 func (h *Handlers) WebhookReceive(w http.ResponseWriter, r *http.Request) {
 	wh, err := h.webhooks.GetByToken(r.PathValue("token"))
 	if errors.Is(err, sql.ErrNoRows) {
-		writeWebhookResponse(w, http.StatusNotFound, "not found")
+		writeJSON(w, http.StatusNotFound, map[string]any{"status": "error", "message": "Webhook not found."})
 		return
 	}
 	if err != nil {
 		log.Printf("webhook: find by token: %v", err)
-		writeWebhookResponse(w, http.StatusInternalServerError, "internal server error")
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"status": "error", "message": "Internal server error."})
 		return
 	}
 	io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, webhookBodyLimit))
-	run, err := h.hookRunner.Enqueue(wh, remoteHost(r))
+	_, position, err := h.hookRunner.Enqueue(wh, remoteHost(r))
 	if err != nil {
 		log.Printf("webhook %q: enqueue: %v", wh.Name, err)
-		writeWebhookResponse(w, http.StatusInternalServerError, "internal server error")
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"status": "error", "message": "Internal server error."})
 		return
 	}
-	writeWebhookResponse(w, http.StatusAccepted, fmt.Sprintf("accepted: run #%d queued", run.ID))
-}
-
-func writeWebhookResponse(w http.ResponseWriter, status int, message string) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.WriteHeader(status)
-	fmt.Fprintln(w, message)
+	writeJSON(w, http.StatusAccepted, map[string]any{"status": "success", "queue": position})
 }
 
 func remoteHost(r *http.Request) string {
