@@ -32,7 +32,7 @@
                 </form>
                 {{end}}
                 <div class="dropdown header-context-dropdown">
-                    <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                    <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" href="/projects/{{.Project.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
                         {{if .Dir}}
@@ -70,7 +70,7 @@
                             {{if .Project.IsRepository}}
                             <dt class="col-sm-4">Repository</dt>
                             <dd class="col-sm-8">
-                                {{if .RepositoryMissing}}<span class="badge text-bg-warning">Missing</span>{{else}}<a href="/repositories/{{.Repository.ID}}" class="link-body-emphasis text-break">{{.Repository.Name}}</a>{{end}}
+                                {{if .RepositoryMissing}}<span class="badge text-bg-warning">Missing</span>{{else}}<a href="/repositories/{{.Repository.ID}}" class="link-body-emphasis text-break text-decoration-none">{{.Repository.Name}}</a>{{end}}
                             </dd>
                             {{end}}
                             {{with .Dir}}
@@ -171,10 +171,16 @@
                         </div>
                         {{else if .DirReady}}
                         {{if not .FoldersError}}
-                        <p class="text-body-secondary mb-0">No folders with a compose file or Dockerfile were found.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No folders with a compose file or Dockerfile were found</p>
+                        </div>
                         {{end}}
                         {{else}}
-                        <p class="text-body-secondary mb-0">The project folder is not available yet.</p>
+                        <div class="text-center py-5">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">The project folder is not available yet</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -193,7 +199,10 @@
                         {{if .Project.LastOutput}}
                         <pre class="operation-output bg-body-tertiary p-3 rounded mb-0">{{.Project.LastOutput}}</pre>
                         {{else}}
-                        <p class="text-body-secondary mb-0">No operation has run yet.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No operation has run yet</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>

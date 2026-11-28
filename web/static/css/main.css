@@ -404,6 +404,11 @@ input::placeholder{
 	font-size: 12px;
 }
 
+.form-control:disabled{
+    background-color: #131313;
+    opacity: 0.5;
+}
+
 /*-- card --*/
 
 .card{
@@ -413,6 +418,12 @@ input::placeholder{
 
 .card-body{
     font-size: 15px;
+}
+
+.card-footer{
+    background: #131313;
+    padding-top: 12px;
+    padding-bottom: 12px;
 }
 
 /*-- logo --*/
@@ -664,6 +675,11 @@ input::placeholder{
 .modal-header .btn-close{
     font-size: 12px;
     transition-duration: 0.3s;
+}
+
+.modal-footer{
+    padding-top: 8px;
+    padding-bottom: 8px;
 }
 
 /*-- tooltip --*/

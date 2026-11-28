@@ -127,7 +127,10 @@
                             {{range .}}<li><code class="text-break">{{.}}</code></li>{{end}}
                         </ul>
                         {{else}}
-                        <p class="text-body-secondary mb-3">No ports exposed.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No ports exposed</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -159,7 +162,10 @@
                             </table>
                         </div>
                         {{else}}
-                        <p class="text-body-secondary mb-0">Not connected to any network.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">Not connected to any network</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -201,7 +207,10 @@
                             </table>
                         </div>
                         {{else}}
-                        <p class="text-body-secondary mb-0">No volumes mounted.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No volumes mounted</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -230,7 +239,10 @@
                             </table>
                         </div>
                         {{else}}
-                        <p class="text-body-secondary mb-0">No environment variables.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No environment variables</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>
@@ -254,7 +266,10 @@
                             </table>
                         </div>
                         {{else}}
-                        <p class="text-body-secondary mt-3 mb-0">No labels.</p>
+                        <div class="text-center py-4">
+                            <img src="/static/images/empty-icon.svg" class="empty-icon">
+                            <p class="text-body-secondary mb-0">No labels</p>
+                        </div>
                         {{end}}
                     </div>
                 </div>

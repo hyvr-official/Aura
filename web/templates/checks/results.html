@@ -26,8 +26,13 @@
                     </tbody>
                 </table>
             </div>
-            <p class="small text-body-secondary mt-2 mb-0">Last run: {{formatTime .RanAt "2006-01-02 15:04:05"}}</p>
+            <div class="card-footer">
+                <p class="form-helper-text mb-0"><i class="ri-information-line"></i> Last run: {{formatTime .RanAt "2006-01-02 15:04:05"}}</p>
+            </div>
             {{else}}
-            <p class="text-body-secondary mb-0">Checks have not been run yet.</p>
+            <div class="text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">Checks have not been run yet</p>
+            </div>
             {{end}}
 {{end}}
