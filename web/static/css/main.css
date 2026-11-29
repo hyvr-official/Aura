@@ -483,6 +483,10 @@ input::placeholder{
     100% { transform: rotate(360deg); }
 }
 
+#sidebar .aura-logo {
+    height: 20px;
+}
+
 /*-- utilities --*/
 
 .min-dvh-100 {

@@ -60,7 +60,6 @@
 
 .nav-gauge-label {
     line-height: 1.1;
-    min-width: 2.75rem;
 }
 
 @media (min-width: 992px) {

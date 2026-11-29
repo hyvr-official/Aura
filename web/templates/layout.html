@@ -7,6 +7,13 @@
     <meta name="color-scheme" content="dark">
     <title>{{.Title}} · Aura</title>
 
+    <link rel="icon" type="image/png" href="/static/favicons/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/static/favicons/favicon.svg" />
+    <link rel="shortcut icon" href="/static/favicons/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Aura" />
+    <link rel="manifest" href="/static/favicons/site.webmanifest" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -39,7 +46,7 @@
                         <div class="fw-semibold" id="nav-cpu-value">0%</div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center" id="nav-gauge-memory" title="Memory usage">
+                <div class="d-flex align-items-center me-2" id="nav-gauge-memory" title="Memory usage">
                     <div class="nav-gauge-chart" id="nav-chart-memory"></div>
                     <div class="nav-gauge-label small">
                         <div class="text-body-secondary text-uppercase" style="font-size: .7rem;">RAM</div>
@@ -62,19 +69,19 @@
             <div class="offcanvas-body p-2 d-flex flex-column">
                 <ul class="nav nav-pills flex-column gap-2 w-100 mt-2">
                     <li class="nav-item"><a class="nav-link{{if eq .Active "dashboard"}} active{{end}}" href="/"><i class="ri-dashboard-3-line"></i>Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link{{if eq .Active "metrics"}} active{{end}}" href="/metrics"><i class="ri-pulse-line"></i>Metrics</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "projects"}} active{{end}}" href="/projects"><i class="ri-stack-line"></i>Projects</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "repositories"}} active{{end}}" href="/repositories"><i class="ri-git-repository-line"></i>Repositories</a></li>
-                    <li class="nav-item"><a class="nav-link{{if eq .Active "webhooks"}} active{{end}}" href="/webhooks"><i class="ri-webhook-line"></i>Webhooks</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "containers"}} active{{end}}" href="/containers"><i class="ri-box-3-line"></i>Containers</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "volumes"}} active{{end}}" href="/volumes"><i class="ri-hard-drive-3-line"></i>Volumes</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "webserver"}} active{{end}}" href="/web-server"><i class="ri-global-line"></i>Web Server</a></li>
+                    <li class="nav-item"><a class="nav-link{{if eq .Active "metrics"}} active{{end}}" href="/metrics"><i class="ri-pulse-line"></i>Metrics</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "console"}} active{{end}}" href="/console"><i class="ri-terminal-box-line"></i>Console</a></li>
+                    <li class="nav-item"><a class="nav-link{{if eq .Active "webhooks"}} active{{end}}" href="/webhooks"><i class="ri-webhook-line"></i>Webhooks</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "cron"}} active{{end}}" href="/cron"><i class="ri-time-line"></i>Cron</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "services"}} active{{end}}" href="/services"><i class="ri-settings-3-line"></i>Services</a></li>
-                    <li class="nav-item"><a class="nav-link{{if eq .Active "logs"}} active{{end}}" href="/logs"><i class="ri-file-list-3-line"></i>Logs</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "files"}} active{{end}}" href="/files"><i class="ri-folder-3-line"></i>File Manager</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "backups"}} active{{end}}" href="/backups"><i class="ri-archive-line"></i>Backups</a></li>
+                    <li class="nav-item"><a class="nav-link{{if eq .Active "logs"}} active{{end}}" href="/logs"><i class="ri-file-list-3-line"></i>Logs</a></li>
                     <li class="nav-item"><a class="nav-link{{if eq .Active "settings"}} active{{end}}" href="/settings"><i class="ri-settings-3-line"></i>Settings</a></li>
                 </ul>
                 <div class="mt-auto pt-3 pb-1 text-center small text-body-secondary">v{{version}}</div>
