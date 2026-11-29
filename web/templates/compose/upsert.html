@@ -1,6 +1,6 @@
 {{template "header" .}}
     <main class="container py-4" style="max-width: 640px;">
-        <a href="{{if .Data.Project.ID}}/projects/{{.Data.Project.ID}}{{else}}/projects{{end}}" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> {{if .Data.Project.ID}}Back to project{{else}}Back to projects{{end}}</a>
+        <a href="{{if .Data.Compose.ID}}/compose/{{.Data.Compose.ID}}{{else}}/compose{{end}}" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> {{if .Data.Compose.ID}}Back to compose{{else}}Back to compose{{end}}</a>
         <h1 class="h5 mt-2 mb-3">{{.Title}}</h1>
 
         {{with .Data}}
@@ -10,23 +10,23 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body p-3">
-                <form method="post" action="{{if .Project.ID}}/projects/{{.Project.ID}}{{else}}/projects{{end}}" novalidate>
+                <form method="post" action="{{if .Compose.ID}}/compose/{{.Compose.ID}}{{else}}/compose{{end}}" novalidate>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Project.Name}}" required autofocus>
+                        <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Compose.Name}}" required autofocus>
                         {{with index .Errors "Name"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
                     <div class="mb-3">
                         <label for="type" class="form-label">Type <span class="text-danger">*</span></label>
-                        {{if .Project.ID}}
-                        <input type="hidden" id="type" name="type" value="{{.Project.Type}}" autocomplete="off">
-                        <input type="text" class="form-control" value="{{.Project.TypeLabel}}" autocomplete="off" readonly disabled aria-label="Type">
-                        <p class="form-helper-text mb-0"><i class="ri-information-line"></i> The type cannot be changed after the project is created.</p>
+                        {{if .Compose.ID}}
+                        <input type="hidden" id="type" name="type" value="{{.Compose.Type}}" autocomplete="off">
+                        <input type="text" class="form-control" value="{{.Compose.TypeLabel}}" autocomplete="off" readonly disabled aria-label="Type">
+                        <p class="form-helper-text mb-0"><i class="ri-information-line"></i> The type cannot be changed after the compose is created.</p>
                         {{else}}
                         <select class="form-select{{if index .Errors "Type"}} is-invalid{{end}}" id="type" name="type" autocomplete="off" required>
-                            <option value="folder"{{if eq .Project.Type "folder"}} selected{{end}}>Folder</option>
-                            <option value="repository"{{if eq .Project.Type "repository"}} selected{{end}}>Repository</option>
+                            <option value="folder"{{if eq .Compose.Type "folder"}} selected{{end}}>Folder</option>
+                            <option value="repository"{{if eq .Compose.Type "repository"}} selected{{end}}>Repository</option>
                         </select>
                         {{with index .Errors "Type"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         {{end}}
@@ -35,11 +35,11 @@
                     <div class="mb-4" id="field-path">
                         <label for="path" class="form-label">Folder path <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <input type="text" class="form-control{{if index .Errors "Path"}} is-invalid{{end}}" id="path" name="path" autocomplete="off" value="{{.Project.Path}}" placeholder="/var/www/app">
+                            <input type="text" class="form-control{{if index .Errors "Path"}} is-invalid{{end}}" id="path" name="path" autocomplete="off" value="{{.Compose.Path}}" placeholder="/var/www/app">
                             <button type="button" class="btn btn-outline-secondary border-start-0" data-path-picker="dir" data-path-target="#path" aria-label="Browse folders"><i class="ri-folder-open-line"></i></button>
                             {{with index .Errors "Path"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
-                        <p class="form-helper-text"><i class="ri-information-line"></i> <span>An existing folder on the server. Sub-folders with a docker-compose file or Dockerfile are listed on the project page.</span></p>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> <span>An existing folder on the server. Sub-folders with a docker-compose file or Dockerfile are listed on the compose page.</span></p>
                     </div>
 
                     <div id="field-repository">
@@ -47,7 +47,7 @@
                         <select class="form-select{{if index .Errors "RepositoryID"}} is-invalid{{end}}" id="repository_id" name="repository_id" autocomplete="off">
                             <option value="">Select a repository</option>
                             {{range .Repositories}}
-                            <option value="{{.ID}}"{{if eq .ID $.Data.Project.RepositoryID}} selected{{end}}>{{.Name}} ({{.Path}})</option>
+                            <option value="{{.ID}}"{{if eq .ID $.Data.Compose.RepositoryID}} selected{{end}}>{{.Name}} ({{.Path}})</option>
                             {{end}}
                         </select>
                         {{with index .Errors "RepositoryID"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
@@ -58,7 +58,7 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">{{if .Project.ID}}Save changes{{else}}Create project{{end}}</button>
+                <button type="submit" class="btn btn-primary d-block ms-auto">{{if .Compose.ID}}Save changes{{else}}Create compose{{end}}</button>
             </div>
         </div>
         {{end}}

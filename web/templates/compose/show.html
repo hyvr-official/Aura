@@ -2,45 +2,45 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
 
-    <link href="/static/css/projects/show.css" rel="stylesheet">
+    <link href="/static/css/compose/show.css" rel="stylesheet">
     <main class="container py-4">
-        <a href="/projects" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to projects</a>
+        <a href="/compose" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to compose</a>
 
         {{with .Data}}
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-2 mb-3">
-            <h1 class="h3 mb-0 text-break">{{.Project.Name}}</h1>
+            <h1 class="h3 mb-0 text-break">{{.Compose.Name}}</h1>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 {{if eq (len .Folders) 1}}
                 {{with index .Folders 0}}
                 {{if ne $.Data.DockerStatus "running"}}
-                <form method="post" action="/projects/{{$.Data.Project.ID}}/deploy" class="js-operation" data-busy="Deploying" data-confirm="{{if .IsCompose}}Run the deploy commands in {{.Rel}}?{{else}}Build the image and run a container from {{.Rel}}?{{end}}">
+                <form method="post" action="/compose/{{$.Data.Compose.ID}}/deploy" class="js-operation" data-busy="Deploying" data-confirm="{{if .IsCompose}}Run the deploy commands in {{.Rel}}?{{else}}Build the image and run a container from {{.Rel}}?{{end}}">
                     <input type="hidden" name="folder" value="{{.Rel}}" autocomplete="off">
                     <button type="submit" class="btn btn-secondary"><i class="ri-arrow-turn-forward-line"></i> Deploy</button>
                 </form>
                 {{end}}
                 {{if ne $.Data.DockerStatus "stopped"}}
-                <form method="post" action="/projects/{{$.Data.Project.ID}}/down" class="js-operation" data-busy="Stopping" data-confirm="{{if .IsCompose}}Run the down commands in {{.Rel}}?{{else}}Stop and remove the container for {{.Rel}}?{{end}}">
+                <form method="post" action="/compose/{{$.Data.Compose.ID}}/down" class="js-operation" data-busy="Stopping" data-confirm="{{if .IsCompose}}Run the down commands in {{.Rel}}?{{else}}Stop and remove the container for {{.Rel}}?{{end}}">
                     <input type="hidden" name="folder" value="{{.Rel}}" autocomplete="off">
                     <button type="submit" class="btn btn-secondary"><i class="ri-arrow-turn-back-line"></i> Down</button>
                 </form>
                 {{end}}
                 {{end}}
                 {{end}}
-                {{if and .Project.IsRepository .State.IsRepo}}
-                <form method="post" action="/projects/{{.Project.ID}}/pull" class="js-operation" data-busy="Pulling" data-confirm="Discard all local changes to tracked files and pull the latest changes?">
+                {{if and .Compose.IsRepository .State.IsRepo}}
+                <form method="post" action="/compose/{{.Compose.ID}}/pull" class="js-operation" data-busy="Pulling" data-confirm="Discard all local changes to tracked files and pull the latest changes?">
                     <button type="submit" class="btn btn-secondary"><i class="ri-arrow-down-circle-line"></i> Pull</button>
                 </form>
                 {{end}}
                 <div class="dropdown header-context-dropdown">
                     <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="/projects/{{.Project.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
+                        <li><a class="dropdown-item" href="/compose/{{.Compose.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
                         {{if .Dir}}
                         <li><a class="dropdown-item" href="/files?path={{.Dir}}"><i class="ri-folder-open-line me-2"></i>Open folder</a></li>
                         {{end}}
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#settings-modal"><i class="ri-settings-5-line me-2"></i>Settings</button></li>
                         <li>
-                            <form method="post" action="/projects/{{.Project.ID}}/delete" onsubmit="return confirm('Delete this project? The files on disk and running containers will not be removed.');">
+                            <form method="post" action="/compose/{{.Compose.ID}}/delete" onsubmit="return confirm('Delete this compose? The files on disk and running containers will not be removed.');">
                                 <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
                             </form>
                         </li>
@@ -52,8 +52,8 @@
         {{with .Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
 
         {{if .RepositoryMissing}}
-        <span hidden data-toast="warning" data-toast-icon="ri-git-repository-line" data-toast-href="/projects/{{.Project.ID}}/edit">The repository linked to this project no longer exists. Click here to edit the project and select another repository.</span>
-        {{else if and .Project.IsRepository (not .State.IsRepo)}}
+        <span hidden data-toast="warning" data-toast-icon="ri-git-repository-line" data-toast-href="/compose/{{.Compose.ID}}/edit">The repository linked to this compose no longer exists. Click here to edit the compose and select another repository.</span>
+        {{else if and .Compose.IsRepository (not .State.IsRepo)}}
         <span hidden data-toast="warning" data-toast-icon="ri-git-repository-line" data-toast-href="/repositories/{{.Repository.ID}}">The repository {{.Repository.Name}} has not been cloned yet. Click here to open the repository and clone it.</span>
         {{end}}
 
@@ -66,8 +66,8 @@
                     <div class="card-body p-3">
                         <dl class="row mb-0">
                             <dt class="col-sm-4">Type</dt>
-                            <dd class="col-sm-8"><span class="badge {{if .Project.IsRepository}}text-bg-primary{{else}}text-bg-secondary{{end}}">{{.Project.TypeLabel}}</span></dd>
-                            {{if .Project.IsRepository}}
+                            <dd class="col-sm-8"><span class="badge {{if .Compose.IsRepository}}text-bg-primary{{else}}text-bg-secondary{{end}}">{{.Compose.TypeLabel}}</span></dd>
+                            {{if .Compose.IsRepository}}
                             <dt class="col-sm-4">Repository</dt>
                             <dd class="col-sm-8">
                                 {{if .RepositoryMissing}}<span class="badge text-bg-warning">Missing</span>{{else}}<a href="/repositories/{{.Repository.ID}}" class="link-body-emphasis text-break text-decoration-none">{{.Repository.Name}}</a>{{end}}
@@ -89,7 +89,7 @@
                                 {{else}}<span class="badge text-bg-warning">Unknown</span>{{end}}
                             </dd>
                             {{end}}
-                            {{if and .Project.IsRepository (not .RepositoryMissing)}}
+                            {{if and .Compose.IsRepository (not .RepositoryMissing)}}
                             <dt class="col-sm-4">Status</dt>
                             <dd class="col-sm-8"><span class="badge {{.State.Badge}}">{{.State.Label}}</span></dd>
                             {{if .State.IsRepo}}
@@ -113,7 +113,7 @@
                             {{end}}
                             {{end}}
                             <dt class="col-sm-4">Created</dt>
-                            <dd class="col-sm-8 mb-0 text-body-secondary">{{formatTime .Project.CreatedAt "2006-01-02 15:04"}}</dd>
+                            <dd class="col-sm-8 mb-0 text-body-secondary">{{formatTime .Compose.CreatedAt "2006-01-02 15:04"}}</dd>
                         </dl>
                         {{with .InfoError}}
                         <span hidden data-toast="warning" data-toast-icon="ri-alert-fill">{{.}}</span>
@@ -128,7 +128,7 @@
                     </div>
                     <div class="card-body p-0">
                         {{with .FoldersError}}
-                        <span hidden data-toast="warning" data-toast-icon="ri-alert-fill">Could not read the project folder: {{.}}</span>
+                        <span hidden data-toast="warning" data-toast-icon="ri-alert-fill">Could not read the compose folder: {{.}}</span>
                         {{end}}
                         {{if .Folders}}
                         <div class="table-responsive">
@@ -155,11 +155,11 @@
                                             <div class="small text-body-secondary">{{.File}}</div>
                                         </td>
                                         <td class="text-end text-nowrap">
-                                            <form method="post" action="/projects/{{$.Data.Project.ID}}/deploy" class="d-inline js-operation" data-busy="" data-confirm="{{if .IsCompose}}Run the deploy commands in {{.Rel}}?{{else}}Build the image and run a container from {{.Rel}}?{{end}}">
+                                            <form method="post" action="/compose/{{$.Data.Compose.ID}}/deploy" class="d-inline js-operation" data-busy="" data-confirm="{{if .IsCompose}}Run the deploy commands in {{.Rel}}?{{else}}Build the image and run a container from {{.Rel}}?{{end}}">
                                                 <input type="hidden" name="folder" value="{{.Rel}}" autocomplete="off">
                                                 <button type="submit" class="table-row-action-btn" data-bs-toggle="tooltip" title="" data-bs-original-title="Deploy"><i class="ri-arrow-turn-forward-line"></i></button>
                                             </form>
-                                            <form method="post" action="/projects/{{$.Data.Project.ID}}/down" class="d-inline js-operation" data-busy="" data-confirm="{{if .IsCompose}}Run the down commands in {{.Rel}}?{{else}}Stop and remove the container for {{.Rel}}?{{end}}">
+                                            <form method="post" action="/compose/{{$.Data.Compose.ID}}/down" class="d-inline js-operation" data-busy="" data-confirm="{{if .IsCompose}}Run the down commands in {{.Rel}}?{{else}}Stop and remove the container for {{.Rel}}?{{end}}">
                                                 <input type="hidden" name="folder" value="{{.Rel}}" autocomplete="off">
                                                 <button type="submit" class="table-row-action-btn" data-bs-toggle="tooltip" title="" data-bs-original-title="Down"><i class="ri-arrow-turn-back-line"></i></button>
                                             </form>
@@ -179,7 +179,7 @@
                         {{else}}
                         <div class="text-center py-5">
                             <img src="/static/images/empty-icon.svg" class="empty-icon">
-                            <p class="text-body-secondary mb-0">The project folder is not available yet</p>
+                            <p class="text-body-secondary mb-0">The compose folder is not available yet</p>
                         </div>
                         {{end}}
                     </div>
@@ -190,14 +190,14 @@
                     <div class="card-header bg-transparent">
                         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between my-2">
                             <h2 class="h6 mb-0">Last operation</h2>
-                            {{if .Project.LastAction}}
-                            <span class="small text-body-secondary">{{.Project.LastActionLabel}}{{with .Project.LastFolder}} · <code>{{.}}</code>{{end}} · {{formatTime .Project.LastActionAt "2006-01-02 15:04:05"}}</span>
+                            {{if .Compose.LastAction}}
+                            <span class="small text-body-secondary">{{.Compose.LastActionLabel}}{{with .Compose.LastFolder}} · <code>{{.}}</code>{{end}} · {{formatTime .Compose.LastActionAt "2006-01-02 15:04:05"}}</span>
                             {{end}}
                         </div>
                     </div>
                     <div class="card-body p-2">
-                        {{if .Project.LastOutput}}
-                        <pre class="operation-output bg-body-tertiary p-3 rounded mb-0">{{.Project.LastOutput}}</pre>
+                        {{if .Compose.LastOutput}}
+                        <pre class="operation-output bg-body-tertiary p-3 rounded mb-0">{{.Compose.LastOutput}}</pre>
                         {{else}}
                         <div class="text-center py-4">
                             <img src="/static/images/empty-icon.svg" class="empty-icon">
@@ -212,7 +212,7 @@
 
         <div class="modal fade" id="settings-modal" tabindex="-1" aria-labelledby="settings-modal-label" aria-hidden="true" data-bs-backdrop="static">
             <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
-                <form method="post" action="/projects/{{.Project.ID}}/settings" class="modal-content" id="settings-form" autocomplete="off">
+                <form method="post" action="/compose/{{.Compose.ID}}/settings" class="modal-content" id="settings-form" autocomplete="off">
                     <div class="modal-header">
                         <h2 class="modal-title h6" id="settings-modal-label">Settings</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -220,11 +220,11 @@
                     <div class="modal-body">
                         <label class="form-label" for="deploy_commands">Deploy commands</label>
                         <div class="commands-editor">
-                            <textarea id="deploy_commands" name="deploy_commands" autocomplete="off">{{.Project.DeployScript}}</textarea>
+                            <textarea id="deploy_commands" name="deploy_commands" autocomplete="off">{{.Compose.DeployScript}}</textarea>
                         </div>
                         <label class="form-label mt-3" for="down_commands">Down commands</label>
                         <div class="commands-editor">
-                            <textarea id="down_commands" name="down_commands" autocomplete="off">{{.Project.DownScript}}</textarea>
+                            <textarea id="down_commands" name="down_commands" autocomplete="off">{{.Compose.DownScript}}</textarea>
                         </div>
                         <p class="form-helper-text"><i class="ri-information-line"></i> Bash commands, one per line, run inside the selected compose folder when you use Deploy or Down. The operation fails if any command fails. Folders with only a Dockerfile always use the built-in build and run steps.</p>
                     </div>

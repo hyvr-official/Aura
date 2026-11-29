@@ -1,14 +1,14 @@
 {{template "header" .}}
     <main class="container py-4">
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-            <h1 class="h5 mb-0">Projects</h1>
-            <a href="/projects/create" class="btn btn-secondary"><i class="ri-add-line"></i> New project</a>
+            <h1 class="h5 mb-0">Compose</h1>
+            <a href="/compose/create" class="btn btn-secondary"><i class="ri-add-line"></i> New compose</a>
         </div>
 
         {{with .Data.Flash}}<span hidden data-toast="success" data-toast-icon="ri-checkbox-circle-fill">{{.}}</span>{{end}}
 
         <div class="card shadow-sm border-0">
-            {{if .Data.Projects}}
+            {{if .Data.List}}
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
@@ -20,12 +20,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {{range .Data.Projects}}
+                        {{range .Data.List}}
                         <tr>
-                            <td class="fw-medium"><a href="/projects/{{.Project.ID}}" class="link-body-emphasis text-decoration-none">{{.Project.Name}}</a></td>
-                            <td class="text-nowrap"><span class="badge {{if .Project.IsRepository}}text-bg-primary{{else}}text-bg-secondary{{end}}">{{.Project.TypeLabel}}</span></td>
+                            <td class="fw-medium"><a href="/compose/{{.Compose.ID}}" class="link-body-emphasis text-decoration-none">{{.Compose.Name}}</a></td>
+                            <td class="text-nowrap"><span class="badge {{if .Compose.IsRepository}}text-bg-primary{{else}}text-bg-secondary{{end}}">{{.Compose.TypeLabel}}</span></td>
                             <td>
-                                {{if .Project.IsRepository}}
+                                {{if .Compose.IsRepository}}
                                 {{if .RepositoryMissing}}
                                 <span class="badge text-bg-warning">Repository missing</span>
                                 {{else}}
@@ -33,17 +33,17 @@
                                 <div><code class="small text-break">{{.Repository.Path}}</code></div>
                                 {{end}}
                                 {{else}}
-                                <code class="text-break">{{.Project.Path}}</code>
+                                <code class="text-break">{{.Compose.Path}}</code>
                                 {{end}}
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="dropdown table-context-dropdown">
                                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="/projects/{{.Project.ID}}"><i class="ri-eye-line me-2"></i>View</a></li>
-                                        <li><a class="dropdown-item" href="/projects/{{.Project.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
+                                        <li><a class="dropdown-item" href="/compose/{{.Compose.ID}}"><i class="ri-eye-line me-2"></i>View</a></li>
+                                        <li><a class="dropdown-item" href="/compose/{{.Compose.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
                                         <li>
-                                            <form method="post" action="/projects/{{.Project.ID}}/delete" onsubmit="return confirm('Delete this project? The files on disk and running containers will not be removed.');">
+                                            <form method="post" action="/compose/{{.Compose.ID}}/delete" onsubmit="return confirm('Delete this compose? The files on disk and running containers will not be removed.');">
                                                 <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
                                             </form>
                                         </li>
@@ -58,7 +58,7 @@
             {{else}}
             <div class="card-body text-center py-5">
                 <img src="/static/images/empty-icon.svg" class="empty-icon">
-                <p class="text-body-secondary mb-0">No projects yet</p>
+                <p class="text-body-secondary mb-0">No compose stacks yet</p>
             </div>
             {{end}}
         </div>

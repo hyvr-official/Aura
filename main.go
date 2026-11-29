@@ -7,12 +7,12 @@ import (
 
 	"aura/internal/auth"
 	"aura/internal/backups"
+	"aura/internal/compose"
 	"aura/internal/config"
 	"aura/internal/console"
 	"aura/internal/database"
 	"aura/internal/files"
 	"aura/internal/handlers"
-	"aura/internal/projects"
 	"aura/internal/repositories"
 	"aura/internal/timezone"
 	"aura/internal/tlsconfig"
@@ -71,7 +71,7 @@ func main() {
 	}
 	hookRunner := webhooks.NewRunner(webhookStore, repos, git)
 	hookRunner.Start()
-	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, projects.NewStore(db), projects.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner)
+	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, compose.NewStore(db), compose.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 
 	mux := http.NewServeMux()
@@ -114,6 +114,14 @@ func main() {
 	mux.Handle("GET /volumes", protected(h.VolumesIndex))
 	mux.Handle("POST /volumes", protected(h.VolumesStore))
 	mux.Handle("POST /volumes/{name}/delete", protected(h.VolumesDelete))
+
+	mux.Handle("GET /images", protected(h.ImagesIndex))
+	mux.Handle("POST /images/pull", protected(h.ImagesPull))
+	mux.Handle("POST /images/repull", protected(h.ImagesRepull))
+	mux.Handle("POST /images/upload", protected(h.ImagesUpload))
+	mux.Handle("POST /images/tag", protected(h.ImagesTag))
+	mux.Handle("GET /images/export", protected(h.ImagesExport))
+	mux.Handle("POST /images/remove", protected(h.ImagesRemove))
 
 	mux.Handle("GET /files", protected(h.FilesIndex))
 	mux.Handle("GET /files/content", protected(h.FilesContent))
@@ -171,17 +179,18 @@ func main() {
 	mux.Handle("POST /repositories/{id}/checkout", protected(h.RepositoriesCheckout))
 	mux.Handle("POST /repositories/{id}/delete", protected(h.RepositoriesDelete))
 
-	mux.Handle("GET /projects", protected(h.ProjectsIndex))
-	mux.Handle("GET /projects/create", protected(h.ProjectsCreate))
-	mux.Handle("POST /projects", protected(h.ProjectsStore))
-	mux.Handle("GET /projects/{id}", protected(h.ProjectsShow))
-	mux.Handle("GET /projects/{id}/edit", protected(h.ProjectsEdit))
-	mux.Handle("POST /projects/{id}", protected(h.ProjectsUpdate))
-	mux.Handle("POST /projects/{id}/pull", protected(h.ProjectsPull))
-	mux.Handle("POST /projects/{id}/settings", protected(h.ProjectsSettings))
-	mux.Handle("POST /projects/{id}/deploy", protected(h.ProjectsDeploy))
-	mux.Handle("POST /projects/{id}/down", protected(h.ProjectsDown))
-	mux.Handle("POST /projects/{id}/delete", protected(h.ProjectsDelete))
+	mux.Handle("GET /projects", http.RedirectHandler("/compose", http.StatusMovedPermanently))
+	mux.Handle("GET /compose", protected(h.ComposeIndex))
+	mux.Handle("GET /compose/create", protected(h.ComposeCreate))
+	mux.Handle("POST /compose", protected(h.ComposeStore))
+	mux.Handle("GET /compose/{id}", protected(h.ComposeShow))
+	mux.Handle("GET /compose/{id}/edit", protected(h.ComposeEdit))
+	mux.Handle("POST /compose/{id}", protected(h.ComposeUpdate))
+	mux.Handle("POST /compose/{id}/pull", protected(h.ComposePull))
+	mux.Handle("POST /compose/{id}/settings", protected(h.ComposeSettings))
+	mux.Handle("POST /compose/{id}/deploy", protected(h.ComposeDeploy))
+	mux.Handle("POST /compose/{id}/down", protected(h.ComposeDown))
+	mux.Handle("POST /compose/{id}/delete", protected(h.ComposeDelete))
 
 	mux.Handle("GET /webhooks", protected(h.WebhooksIndex))
 	mux.Handle("POST /webhooks", protected(h.WebhooksStore))

@@ -1,4 +1,4 @@
-package projects
+package compose
 
 import (
 	"database/sql"
@@ -13,7 +13,7 @@ const (
 	TypeRepository = "repository"
 )
 
-type Project struct {
+type Compose struct {
 	ID           int64
 	Name         string
 	Type         string
@@ -39,21 +39,21 @@ const (
 
 var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
 
-func (p Project) DeployScript() string {
+func (p Compose) DeployScript() string {
 	if strings.TrimSpace(p.DeployCommands) == "" {
 		return DefaultDeployCommands
 	}
 	return p.DeployCommands
 }
 
-func (p Project) DownScript() string {
+func (p Compose) DownScript() string {
 	if strings.TrimSpace(p.DownCommands) == "" {
 		return DefaultDownCommands
 	}
 	return p.DownCommands
 }
 
-func (p *Project) Normalize() {
+func (p *Compose) Normalize() {
 	p.Name = strings.TrimSpace(p.Name)
 	p.Type = strings.TrimSpace(p.Type)
 	p.Path = strings.TrimSpace(p.Path)
@@ -68,7 +68,7 @@ func (p *Project) Normalize() {
 	}
 }
 
-func (p Project) Validate() map[string]string {
+func (p Compose) Validate() map[string]string {
 	errs := map[string]string{}
 	if p.Name == "" {
 		errs["Name"] = "Name is required."
@@ -92,10 +92,10 @@ func (p Project) Validate() map[string]string {
 	return errs
 }
 
-func (p Project) IsFolder() bool     { return p.Type == TypeFolder }
-func (p Project) IsRepository() bool { return p.Type == TypeRepository }
+func (p Compose) IsFolder() bool     { return p.Type == TypeFolder }
+func (p Compose) IsRepository() bool { return p.Type == TypeRepository }
 
-func (p Project) TypeLabel() string {
+func (p Compose) TypeLabel() string {
 	switch p.Type {
 	case TypeFolder:
 		return "Folder"
@@ -105,11 +105,11 @@ func (p Project) TypeLabel() string {
 	return p.Type
 }
 
-func (p Project) Slug() string {
-	return slug(p.Name, "project")
+func (p Compose) Slug() string {
+	return slug(p.Name, "compose")
 }
 
-func (p Project) LastActionLabel() string {
+func (p Compose) LastActionLabel() string {
 	switch p.LastAction {
 	case ActionPull:
 		return "Pull"
@@ -143,8 +143,8 @@ type scanner interface {
 	Scan(dest ...any) error
 }
 
-func scan(row scanner) (Project, error) {
-	var p Project
+func scan(row scanner) (Compose, error) {
+	var p Compose
 	var lastActionAt sql.NullTime
 	err := row.Scan(
 		&p.ID, &p.Name, &p.Type, &p.Path, &p.RepositoryID, &p.DeployCommands, &p.DownCommands,
@@ -157,14 +157,14 @@ func scan(row scanner) (Project, error) {
 	return p, err
 }
 
-func (s *Store) List() ([]Project, error) {
-	rows, err := s.db.Query("SELECT " + columns + " FROM projects ORDER BY id DESC")
+func (s *Store) List() ([]Compose, error) {
+	rows, err := s.db.Query("SELECT " + columns + " FROM compose ORDER BY id DESC")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var list []Project
+	var list []Compose
 	for rows.Next() {
 		p, err := scan(rows)
 		if err != nil {
@@ -175,14 +175,14 @@ func (s *Store) List() ([]Project, error) {
 	return list, rows.Err()
 }
 
-func (s *Store) Get(id int64) (Project, error) {
-	return scan(s.db.QueryRow("SELECT "+columns+" FROM projects WHERE id = ?", id))
+func (s *Store) Get(id int64) (Compose, error) {
+	return scan(s.db.QueryRow("SELECT "+columns+" FROM compose WHERE id = ?", id))
 }
 
-func (s *Store) Create(p *Project) error {
+func (s *Store) Create(p *Compose) error {
 	now := time.Now().UTC()
 	res, err := s.db.Exec(
-		`INSERT INTO projects (name, type, path, repository_id, created_at, updated_at)
+		`INSERT INTO compose (name, type, path, repository_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?)`,
 		p.Name, p.Type, p.Path, p.RepositoryID, now, now,
 	)
@@ -194,10 +194,10 @@ func (s *Store) Create(p *Project) error {
 	return err
 }
 
-func (s *Store) Update(p *Project) error {
+func (s *Store) Update(p *Compose) error {
 	now := time.Now().UTC()
 	res, err := s.db.Exec(
-		"UPDATE projects SET name = ?, path = ?, repository_id = ?, updated_at = ? WHERE id = ?",
+		"UPDATE compose SET name = ?, path = ?, repository_id = ?, updated_at = ? WHERE id = ?",
 		p.Name, p.Path, p.RepositoryID, now, p.ID,
 	)
 	if err != nil {
@@ -209,7 +209,7 @@ func (s *Store) Update(p *Project) error {
 
 func (s *Store) UpdateCommands(id int64, deploy, down string) error {
 	res, err := s.db.Exec(
-		"UPDATE projects SET deploy_commands = ?, down_commands = ?, updated_at = ? WHERE id = ?",
+		"UPDATE compose SET deploy_commands = ?, down_commands = ?, updated_at = ? WHERE id = ?",
 		deploy, down, time.Now().UTC(), id,
 	)
 	if err != nil {
@@ -220,7 +220,7 @@ func (s *Store) UpdateCommands(id int64, deploy, down string) error {
 
 func (s *Store) SaveAction(id int64, action, folder, output string) error {
 	res, err := s.db.Exec(
-		"UPDATE projects SET last_action = ?, last_folder = ?, last_output = ?, last_action_at = ? WHERE id = ?",
+		"UPDATE compose SET last_action = ?, last_folder = ?, last_output = ?, last_action_at = ? WHERE id = ?",
 		action, folder, output, time.Now().UTC(), id,
 	)
 	if err != nil {
@@ -230,7 +230,7 @@ func (s *Store) SaveAction(id int64, action, folder, output string) error {
 }
 
 func (s *Store) Delete(id int64) error {
-	res, err := s.db.Exec("DELETE FROM projects WHERE id = ?", id)
+	res, err := s.db.Exec("DELETE FROM compose WHERE id = ?", id)
 	if err != nil {
 		return err
 	}

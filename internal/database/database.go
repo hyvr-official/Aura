@@ -23,6 +23,9 @@ func Open(path string) (*sql.DB, error) {
 }
 
 func migrate(db *sql.DB) error {
+	if err := renameTable(db, "projects", "compose"); err != nil {
+		return err
+	}
 	_, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS backups (
 			id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,7 +85,7 @@ func migrate(db *sql.DB) error {
 			updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
 
-		CREATE TABLE IF NOT EXISTS projects (
+		CREATE TABLE IF NOT EXISTS compose (
 			id             INTEGER PRIMARY KEY AUTOINCREMENT,
 			name           TEXT     NOT NULL,
 			type           TEXT     NOT NULL,
@@ -178,11 +181,11 @@ func migrate(db *sql.DB) error {
 		return err
 	}
 	for _, column := range []string{"url", "visibility", "public_key", "private_key", "webhook_token", "post_pull_commands"} {
-		if err := dropColumn(db, "projects", column); err != nil {
+		if err := dropColumn(db, "compose", column); err != nil {
 			return err
 		}
 	}
-	if err := addColumns(db, "projects", []string{
+	if err := addColumns(db, "compose", []string{
 		"repository_id INTEGER NOT NULL DEFAULT 0",
 		"deploy_commands TEXT NOT NULL DEFAULT ''",
 		"down_commands TEXT NOT NULL DEFAULT ''",
@@ -220,6 +223,28 @@ func columnNames(db *sql.DB, table string) (map[string]bool, error) {
 		existing[name] = true
 	}
 	return existing, rows.Err()
+}
+
+func tableExists(db *sql.DB, name string) (bool, error) {
+	var exists bool
+	err := db.QueryRow("SELECT COUNT(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = ?", name).Scan(&exists)
+	return exists, err
+}
+
+func renameTable(db *sql.DB, from, to string) error {
+	fromExists, err := tableExists(db, from)
+	if err != nil {
+		return err
+	}
+	toExists, err := tableExists(db, to)
+	if err != nil {
+		return err
+	}
+	if !fromExists || toExists {
+		return nil
+	}
+	_, err = db.Exec(fmt.Sprintf("ALTER TABLE %s RENAME TO %s", from, to))
+	return err
 }
 
 func renameColumn(db *sql.DB, table, from, to string) error {

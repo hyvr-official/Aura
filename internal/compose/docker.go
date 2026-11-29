@@ -1,4 +1,4 @@
-package projects
+package compose
 
 import (
 	"context"
@@ -27,7 +27,7 @@ const (
 )
 
 var (
-	ErrBusy          = errors.New("another operation is already running for this project")
+	ErrBusy          = errors.New("another operation is already running for this compose")
 	ErrDockerMissing = errors.New("docker is not installed")
 )
 
@@ -47,7 +47,7 @@ type Folder struct {
 
 func (f Folder) Label() string {
 	if f.Rel == "." {
-		return "Project root"
+		return "Compose root"
 	}
 	return filepath.Base(f.Rel)
 }
@@ -140,7 +140,7 @@ func isFile(p string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-func ContainerName(p Project, f Folder) string {
+func ContainerName(p Compose, f Folder) string {
 	name := "root"
 	if f.Rel != "." {
 		name = slug(f.Rel, "root")
@@ -177,7 +177,7 @@ type session struct {
 	log    strings.Builder
 }
 
-func (d *Docker) start(p Project) (*session, func(), error) {
+func (d *Docker) start(p Compose) (*session, func(), error) {
 	docker, err := exec.LookPath("docker")
 	if err != nil {
 		return nil, nil, ErrDockerMissing
@@ -236,7 +236,7 @@ func (s *session) finish(err error) (string, error) {
 	return s.log.String(), err
 }
 
-func (d *Docker) Deploy(p Project, f Folder) (string, error) {
+func (d *Docker) Deploy(p Compose, f Folder) (string, error) {
 	s, done, err := d.start(p)
 	if err != nil {
 		return err.Error(), err
@@ -253,7 +253,7 @@ func (d *Docker) Deploy(p Project, f Folder) (string, error) {
 	return s.finish(s.run(f.Abs, "run", "-d", "--name", name, "--restart", "unless-stopped", name))
 }
 
-func (d *Docker) Down(p Project, f Folder) (string, error) {
+func (d *Docker) Down(p Compose, f Folder) (string, error) {
 	s, done, err := d.start(p)
 	if err != nil {
 		return err.Error(), err
@@ -273,7 +273,7 @@ const (
 
 const statusTimeout = 15 * time.Second
 
-func (d *Docker) Status(p Project, f Folder) string {
+func (d *Docker) Status(p Compose, f Folder) string {
 	docker, err := exec.LookPath("docker")
 	if err != nil {
 		return StatusUnknown

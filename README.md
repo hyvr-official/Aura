@@ -6,7 +6,8 @@
 - **Dashboard**: live system stats such as CPU, memory and disk usage.
 - **Docker Containers**: list, start, stop, restart and delete containers, view logs and open an interactive shell.
 - **Docker Volumes**: create and delete volumes.
-- **Projects**: deploy Docker Compose projects from your repositories with pull, deploy and down actions.
+- **Docker Images**: list, pull, upload, tag, export and remove images.
+- **Compose**: deploy Docker Compose stacks from your repositories with pull, deploy and down actions.
 - **Git Repositories**: clone, pull and switch branches, with a separate SSH deploy key for each private repository, and HTTPS cloning for public repositories.
 - **Web Server (Nginx)**: create, edit, enable and disable sites, get free SSL certificates with Certbot and view site logs.
 - **Services**: list systemd services with their state and auto start setting, start, stop, restart, enable or disable auto start, view status and logs in a modal, and create, edit and delete your own services.
