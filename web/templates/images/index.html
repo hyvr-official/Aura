@@ -1,0 +1,178 @@
+{{template "header" .}}
+    <main class="container py-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h1 class="h5 mb-0">Images</h1>
+            {{if not .Data.DockerMissing}}
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#upload-image-modal"><i class="ri-upload-2-line me-1"></i>Upload</button>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#pull-image-modal"><i class="ri-download-2-line me-1"></i>Pull</button>
+            </div>
+            {{end}}
+        </div>
+
+        {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+
+        <div class="card shadow-sm border-0">
+            {{if .Data.DockerMissing}}
+            <div class="card-body text-center py-5">
+                <p class="text-warning mb-0">Docker is not installed on this server.</p>
+            </div>
+            {{else if .Data.Images}}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-nowrap">
+                    <thead>
+                        <tr>
+                            <th>Repository</th>
+                            <th>Tag</th>
+                            <th>Image ID</th>
+                            <th>Size</th>
+                            <th>Created</th>
+                            <th>Used by</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Data.Images}}
+                        <tr>
+                            <td class="fw-medium text-nowrap">{{.Repository}}</td>
+                            <td><code>{{.Tag}}</code></td>
+                            <td class="small"><code>{{.ID}}</code></td>
+                            <td class="text-body-secondary">{{.Size}}</td>
+                            <td class="text-body-secondary">{{.CreatedSince}}</td>
+                            <td>
+                                {{range .UsedBy}}
+                                <span class="badge text-bg-info me-1">{{.}}</span>
+                                {{end}}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="dropdown table-context-dropdown">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#tag-image-modal" data-image-ref="{{.Ref}}"><i class="ri-price-tag-3-line me-2"></i>Tag</button></li>
+                                        <li><a class="dropdown-item" href="/images/export?ref={{.Ref}}"><i class="ri-upload-2-line me-2"></i>Export</a></li>
+                                        {{if .Tagged}}
+                                        <li>
+                                            <form method="post" action="/images/repull" onsubmit="return confirm('Pull the latest version of this image?');">
+                                                <input type="hidden" name="ref" value="{{.Ref}}">
+                                                <button type="submit" class="dropdown-item"><i class="ri-download-2-line me-2"></i>Pull</button>
+                                            </form>
+                                        </li>
+                                        {{end}}
+                                        <li>
+                                            <form method="post" action="/images/remove" onsubmit="return confirm('Remove this image?');">
+                                                <input type="hidden" name="ref" value="{{.Ref}}">
+                                                {{if .InUse}}
+                                                <button type="submit" class="dropdown-item dropdown-item-danger" disabled title="Image is used by a container"><i class="ri-delete-bin-line me-2"></i>Remove</button>
+                                                {{else}}
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Remove</button>
+                                                {{end}}
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">No images found</p>
+            </div>
+            {{end}}
+        </div>
+
+        <div class="modal fade" id="pull-image-modal" tabindex="-1" aria-labelledby="pull-image-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="post" action="/images/pull" class="modal-content" id="pull-image-form" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="pull-image-modal-label">Pull image</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label for="pull-image-name" class="form-label">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="pull-image-name" name="name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.:/@\-]*" placeholder="nginx" autocomplete="off">
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Image name, optionally with a registry, for example ghcr.io/owner/app.</p>
+                        </div>
+                        <div>
+                            <label for="pull-image-tag" class="form-label">Tag</label>
+                            <input type="text" class="form-control" id="pull-image-tag" name="tag" value="latest" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.\-]*" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Pull image</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="upload-image-modal" tabindex="-1" aria-labelledby="upload-image-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="post" action="/images/upload" enctype="multipart/form-data" class="modal-content" id="upload-image-form" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="upload-image-modal-label">Upload image</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="upload-image-file" class="form-label">Image archive <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="upload-image-file" name="file" required accept=".tar,.tar.gz,.tgz" autocomplete="off">
+                        <p class="form-helper-text"><i class="ri-information-line"></i> A .tar or .tar.gz file created with docker save. Large files can take a while.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Upload image</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="tag-image-modal" tabindex="-1" aria-labelledby="tag-image-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="post" action="/images/tag" class="modal-content" id="tag-image-form" autocomplete="off">
+                    <input type="hidden" name="ref" id="tag-image-ref">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="tag-image-modal-label">Tag image</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-body-secondary">Source: <code id="tag-image-source"></code></p>
+                        <div class="mb-2">
+                            <label for="tag-image-name" class="form-label">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="tag-image-name" name="name" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.:/@\-]*" autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="tag-image-tag" class="form-label">Tag</label>
+                            <input type="text" class="form-control" id="tag-image-tag" name="tag" value="latest" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.\-]*" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Tag image</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+{{template "footer" .}}
+    <script>
+        $(function () {
+            $('#pull-image-modal').on('shown.bs.modal', function () {
+                $('#pull-image-name').trigger('focus');
+            });
+            $('#tag-image-modal').on('show.bs.modal', function (event) {
+                var ref = $(event.relatedTarget).data('image-ref') || '';
+                var parts = String(ref).split(':');
+                var hasTag = parts.length > 1 && parts[parts.length - 1].indexOf('/') === -1;
+                $('#tag-image-ref').val(ref);
+                $('#tag-image-source').text(ref);
+                $('#tag-image-name').val(hasTag ? parts.slice(0, -1).join(':') : '');
+                $('#tag-image-tag').val('latest');
+            }).on('shown.bs.modal', function () {
+                $('#tag-image-name').trigger('focus');
+            });
+            $('#pull-image-form, #upload-image-form, #tag-image-form').on('submit', function () {
+                $(this).find('button[type="submit"]').prop('disabled', true).text('Working...');
+            });
+        });
+    </script>
