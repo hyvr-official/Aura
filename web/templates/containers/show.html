@@ -36,12 +36,6 @@
                             <button type="submit" class="dropdown-item"><i class="ri-restart-line me-2"></i>Restart</button>
                         </form>
                     </li>
-                    <li>
-                        <form method="post" action="/containers/{{$c.ID}}/stop" class="js-operation" data-busy="Stopping" data-confirm="Stop this container?">
-                            <input type="hidden" name="return" value="show" autocomplete="off">
-                            <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
-                        </form>
-                    </li>
                     {{else}}
                     <li>
                         <form method="post" action="/containers/{{$c.ID}}/start" class="js-operation" data-busy="Starting">
@@ -49,6 +43,22 @@
                             <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Start</button>
                         </form>
                     </li>
+                    {{end}}
+                    <li>
+                        <form method="post" action="/containers/{{$c.ID}}/redeploy" class="js-operation" data-busy="Redeploying" data-confirm="Pull the latest image and recreate this container?">
+                            <input type="hidden" name="return" value="show" autocomplete="off">
+                            <button type="submit" class="dropdown-item"><i class="ri-rocket-line me-2"></i>Redeploy</button>
+                        </form>
+                    </li>
+                    {{if $c.Running}}
+                    <li>
+                        <form method="post" action="/containers/{{$c.ID}}/stop" class="js-operation" data-busy="Stopping" data-confirm="Stop this container?">
+                            <input type="hidden" name="return" value="show" autocomplete="off">
+                            <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
+                        </form>
+                    </li>
+                    <li><button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#kill-modal" data-container-id="{{$c.ID}}" data-container-name="{{$c.Name}}"><i class="ri-flashlight-line me-2"></i>Kill</button></li>
+                    {{else}}
                     <li>
                         <form method="post" action="/containers/{{$c.ID}}/delete" class="js-operation" data-busy="Removing" data-confirm="Remove this container? This cannot be undone.">
                             <input type="hidden" name="return" value="show" autocomplete="off">
@@ -278,6 +288,7 @@
         {{end}}
         {{end}}
 {{template "containers_terminals"}}
+{{template "containers_kill_modal" .Data.Kill}}
     </main>
 {{template "footer" .}}
 {{template "containers_terminals_script"}}

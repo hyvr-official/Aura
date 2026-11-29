@@ -31,6 +31,30 @@
         </div>
 {{end}}
 
+{{define "containers_kill_modal"}}
+        <div class="modal fade" id="kill-modal" tabindex="-1" aria-labelledby="kill-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="post" action="" class="modal-content" id="kill-form" autocomplete="off">
+                    {{with .Return}}<input type="hidden" name="return" value="{{.}}" autocomplete="off">{{end}}
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="kill-modal-label">Kill container <span class="text-body-secondary small ms-2" id="kill-modal-name"></span></h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="kill-signal" class="form-label">Signal</label>
+                        <select class="form-select" id="kill-signal" name="signal" autocomplete="off">
+                            {{range .Signals}}<option value="{{.}}"{{if eq . "KILL"}} selected{{end}}>SIG{{.}}</option>{{end}}
+                        </select>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> The selected signal is sent to the main process of the container.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-danger" id="kill-submit">Kill container</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+{{end}}
+
 {{define "containers_terminals_script"}}
     <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
@@ -137,6 +161,18 @@
                     }
                 });
             }
+
+            $('#kill-modal').on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                $('#kill-form').attr('action', '/containers/' + encodeURIComponent(button.data('container-id')) + '/kill');
+                $('#kill-modal-name').text(button.data('container-name'));
+                $('#kill-signal').val('KILL');
+                $('#kill-submit').prop('disabled', false);
+            });
+
+            $('#kill-form').on('submit', function () {
+                $('#kill-submit').prop('disabled', true);
+            });
 
             bindSession({
                 modal: '#logs-modal',

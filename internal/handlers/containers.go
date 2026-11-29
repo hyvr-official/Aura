@@ -23,8 +23,14 @@ type containersListData struct {
 
 type containersIndexData struct {
 	List      containersListData
+	Kill      killModalData
 	Flash     string
 	FlashType string
+}
+
+type killModalData struct {
+	Signals []string
+	Return  string
 }
 
 func loadContainersList(r *http.Request) (containersListData, error) {
@@ -42,11 +48,13 @@ func loadContainersList(r *http.Request) (containersListData, error) {
 }
 
 var containerFlashes = map[string]string{
-	"started":   "Container started.",
-	"stopped":   "Container stopped.",
-	"restarted": "Container restarted.",
-	"removed":   "Container removed.",
-	"failed":    "Container action failed. Check the server logs.",
+	"started":    "Container started.",
+	"stopped":    "Container stopped.",
+	"restarted":  "Container restarted.",
+	"removed":    "Container removed.",
+	"killed":     "Container killed.",
+	"redeployed": "Container redeployed.",
+	"failed":     "Container action failed. Check the server logs.",
 }
 
 type containerMountRow struct {
@@ -60,6 +68,7 @@ type containersShowData struct {
 	Mounts        []containerMountRow
 	Stats         *containers.Stats
 	FilesURL      string
+	Kill          killModalData
 	DockerMissing bool
 	Flash         string
 	FlashType     string
@@ -71,7 +80,7 @@ func (h *Handlers) ContainersShow(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data := containersShowData{ID: id}
+	data := containersShowData{ID: id, Kill: killModalData{Signals: containers.KillSignals, Return: "show"}}
 	details, err := containers.Inspect(id)
 	switch {
 	case errors.Is(err, containers.ErrDockerMissing):
@@ -118,7 +127,7 @@ func (h *Handlers) ContainersIndex(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "list containers", err)
 		return
 	}
-	data := containersIndexData{List: list}
+	data := containersIndexData{List: list, Kill: killModalData{Signals: containers.KillSignals}}
 	status := r.URL.Query().Get("status")
 	data.Flash = containerFlashes[status]
 	data.FlashType = "success"
@@ -166,6 +175,36 @@ func (h *Handlers) ContainersRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/containers?status=removed", http.StatusSeeOther)
+}
+
+func (h *Handlers) ContainersKill(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !containers.ValidID(id) {
+		http.NotFound(w, r)
+		return
+	}
+	signal := r.FormValue("signal")
+	if err := containers.Kill(id, signal); err != nil {
+		log.Printf("kill container %s: %v", id, err)
+		http.Redirect(w, r, containerReturnURL(r, id, "failed"), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, containerReturnURL(r, id, "killed"), http.StatusSeeOther)
+}
+
+func (h *Handlers) ContainersRedeploy(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !containers.ValidID(id) {
+		http.NotFound(w, r)
+		return
+	}
+	name, err := containers.Redeploy(id)
+	if err != nil {
+		log.Printf("redeploy container %s: %v", id, err)
+		http.Redirect(w, r, containerReturnURL(r, id, "failed"), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, containerReturnURL(r, name, "redeployed"), http.StatusSeeOther)
 }
 
 func (h *Handlers) containerFilesURL(path string) string {

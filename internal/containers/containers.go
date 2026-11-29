@@ -2,6 +2,7 @@ package containers
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -196,12 +197,35 @@ func Shell(id string) (*exec.Cmd, error) {
 	return exec.Command(docker, "exec", "-it", "-e", "TERM=xterm-256color", id, "sh", "-c", "command -v bash >/dev/null 2>&1 && exec bash || exec sh"), nil
 }
 
+var KillSignals = []string{"KILL", "TERM", "INT", "HUP", "QUIT", "USR1", "USR2", "STOP", "CONT"}
+
+func ValidSignal(signal string) bool {
+	for _, s := range KillSignals {
+		if s == signal {
+			return true
+		}
+	}
+	return false
+}
+
+func Kill(id, signal string) error {
+	if !ValidSignal(signal) {
+		return fmt.Errorf("invalid signal %q", signal)
+	}
+	_, err := run("kill", "--signal", signal, id)
+	return err
+}
+
 func run(args ...string) (string, error) {
+	return runContext(context.Background(), args...)
+}
+
+func runContext(ctx context.Context, args ...string) (string, error) {
 	docker, err := exec.LookPath("docker")
 	if err != nil {
 		return "", ErrDockerMissing
 	}
-	out, err := exec.Command(docker, args...).CombinedOutput()
+	out, err := exec.CommandContext(ctx, docker, args...).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("docker %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}

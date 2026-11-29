@@ -37,17 +37,38 @@
                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#shell-modal" data-container-id="{{.ID}}" data-container-name="{{.Name}}"><i class="ri-terminal-box-line me-2"></i>Shell</button></li>
                                         {{end}}
                                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#logs-modal" data-container-id="{{.ID}}" data-container-name="{{.Name}}"><i class="ri-file-list-3-line me-2"></i>Logs</button></li>
+                                        {{if .Running}}
                                         <li>
-                                            {{if .Running}}
-                                            <form method="post" action="/containers/{{.ID}}/stop" onsubmit="return confirm('Stop this container?');">
-                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
+                                            <form method="post" action="/containers/{{.ID}}/restart" onsubmit="return confirm('Restart this container?');">
+                                                <button type="submit" class="dropdown-item"><i class="ri-restart-line me-2"></i>Restart</button>
                                             </form>
-                                            {{else}}
+                                        </li>
+                                        {{else}}
+                                        <li>
                                             <form method="post" action="/containers/{{.ID}}/start">
                                                 <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Start</button>
                                             </form>
-                                            {{end}}
                                         </li>
+                                        {{end}}
+                                        <li>
+                                            <form method="post" action="/containers/{{.ID}}/redeploy" onsubmit="return confirm('Pull the latest image and recreate this container?');">
+                                                <button type="submit" class="dropdown-item"><i class="ri-rocket-line me-2"></i>Redeploy</button>
+                                            </form>
+                                        </li>
+                                        {{if .Running}}
+                                        <li>
+                                            <form method="post" action="/containers/{{.ID}}/stop" onsubmit="return confirm('Stop this container?');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-stop-circle-line me-2"></i>Stop</button>
+                                            </form>
+                                        </li>
+                                        <li><button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#kill-modal" data-container-id="{{.ID}}" data-container-name="{{.Name}}"><i class="ri-flashlight-line me-2"></i>Kill</button></li>
+                                        {{else}}
+                                        <li>
+                                            <form method="post" action="/containers/{{.ID}}/delete" onsubmit="return confirm('Remove this container? This cannot be undone.');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Remove</button>
+                                            </form>
+                                        </li>
+                                        {{end}}
                                     </ul>
                                 </div>
                             </td>

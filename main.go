@@ -20,7 +20,7 @@ import (
 	"aura/web"
 )
 
-var version = "1.0.4"
+var version = "1.0.5a"
 
 func main() {
 	cfg, err := config.Load()
@@ -105,6 +105,8 @@ func main() {
 	mux.Handle("POST /containers/{id}/stop", protected(h.ContainersStop))
 	mux.Handle("POST /containers/{id}/restart", protected(h.ContainersRestart))
 	mux.Handle("POST /containers/{id}/delete", protected(h.ContainersRemove))
+	mux.Handle("POST /containers/{id}/kill", protected(h.ContainersKill))
+	mux.Handle("POST /containers/{id}/redeploy", protected(h.ContainersRedeploy))
 	mux.Handle("GET /containers/{id}/logs", protected(h.ContainersLogs))
 	mux.Handle("GET /containers/{id}/shell", protected(h.ContainersShell))
 
