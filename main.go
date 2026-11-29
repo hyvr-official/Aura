@@ -100,6 +100,7 @@ func main() {
 
 	mux.Handle("GET /containers", protected(h.ContainersIndex))
 	mux.Handle("GET /containers/list", protected(h.ContainersList))
+	mux.Handle("POST /containers/create", protected(h.ContainersCreate))
 	mux.Handle("POST /containers/{id}/start", protected(h.ContainersStart))
 	mux.Handle("GET /containers/{id}", protected(h.ContainersShow))
 	mux.Handle("POST /containers/{id}/stop", protected(h.ContainersStop))

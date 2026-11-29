@@ -55,6 +55,55 @@
         </div>
 {{end}}
 
+{{define "containers_create_modal"}}
+        <div class="modal fade" id="create-modal" tabindex="-1" aria-labelledby="create-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <form method="post" action="/containers/create" class="modal-content" autocomplete="off">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="create-modal-label">Create container</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="create-image" class="form-label">Image <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="create-image" name="image" placeholder="nginx:alpine" required autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label for="create-name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="create-name" name="name" autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label for="create-ports" class="form-label">Ports</label>
+                            <textarea class="form-control" id="create-ports" name="ports" rows="2" placeholder="8080:80" autocomplete="off"></textarea>
+                            <p class="form-helper-text"><i class="ri-information-line"></i> One mapping per line, as host:container.</p>
+                        </div>
+                        <div class="mb-3">
+                            <label for="create-env" class="form-label">Environment variables</label>
+                            <div class="env-editor">
+                                <textarea id="create-env" name="env" autocomplete="off"></textarea>
+                            </div>
+                            <p class="form-helper-text"><i class="ri-information-line"></i> One variable per line, as KEY=value.</p>
+                        </div>
+                        <div class="mb-3">
+                            <label for="create-volumes" class="form-label">Volumes</label>
+                            <textarea class="form-control" id="create-volumes" name="volumes" rows="2" placeholder="/host/path:/container/path" autocomplete="off"></textarea>
+                            <p class="form-helper-text"><i class="ri-information-line"></i> One mount per line, as host:container.</p>
+                        </div>
+                        <div>
+                            <label for="create-restart" class="form-label">Restart policy</label>
+                            <select class="form-select" id="create-restart" name="restart" autocomplete="off">
+                                {{range .RestartPolicies}}<option value="{{.}}"{{if eq . "unless-stopped"}} selected{{end}}>{{.}}</option>{{end}}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">Create container</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+{{end}}
+
 {{define "containers_terminals_script"}}
     <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>

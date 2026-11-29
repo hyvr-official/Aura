@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os/exec"
+	"strings"
 	"time"
 
 	"aura/internal/containers"
@@ -24,6 +25,7 @@ type containersListData struct {
 type containersIndexData struct {
 	List      containersListData
 	Kill      killModalData
+	Create    createModalData
 	Flash     string
 	FlashType string
 }
@@ -31,6 +33,21 @@ type containersIndexData struct {
 type killModalData struct {
 	Signals []string
 	Return  string
+}
+
+type createModalData struct {
+	RestartPolicies []string
+}
+
+func splitLines(value string) []string {
+	var list []string
+	for _, line := range strings.Split(value, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			list = append(list, line)
+		}
+	}
+	return list
 }
 
 func loadContainersList(r *http.Request) (containersListData, error) {
@@ -48,6 +65,7 @@ func loadContainersList(r *http.Request) (containersListData, error) {
 }
 
 var containerFlashes = map[string]string{
+	"created":    "Container created.",
 	"started":    "Container started.",
 	"stopped":    "Container stopped.",
 	"restarted":  "Container restarted.",
@@ -127,7 +145,11 @@ func (h *Handlers) ContainersIndex(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "list containers", err)
 		return
 	}
-	data := containersIndexData{List: list, Kill: killModalData{Signals: containers.KillSignals}}
+	data := containersIndexData{
+		List:   list,
+		Kill:   killModalData{Signals: containers.KillSignals},
+		Create: createModalData{RestartPolicies: containers.RestartPolicies},
+	}
 	status := r.URL.Query().Get("status")
 	data.Flash = containerFlashes[status]
 	data.FlashType = "success"
@@ -149,6 +171,23 @@ func (h *Handlers) ContainersList(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("X-Containers-List", "1")
 	h.render(w, http.StatusOK, "containers_list", list)
+}
+
+func (h *Handlers) ContainersCreate(w http.ResponseWriter, r *http.Request) {
+	options := containers.CreateOptions{
+		Image:   strings.TrimSpace(r.FormValue("image")),
+		Name:    strings.TrimSpace(r.FormValue("name")),
+		Ports:   splitLines(r.FormValue("ports")),
+		Env:     splitLines(r.FormValue("env")),
+		Volumes: splitLines(r.FormValue("volumes")),
+		Restart: r.FormValue("restart"),
+	}
+	if _, err := containers.Create(options); err != nil {
+		log.Printf("create container %s: %v", options.Image, err)
+		http.Redirect(w, r, "/containers?status=failed", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/containers?status=created", http.StatusSeeOther)
 }
 
 func (h *Handlers) ContainersStart(w http.ResponseWriter, r *http.Request) {

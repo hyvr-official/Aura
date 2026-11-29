@@ -1,7 +1,11 @@
 {{template "header" .}}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/material-darker.min.css" rel="stylesheet">
+    <link href="/static/css/containers/create.css" rel="stylesheet">
     <main class="container py-4">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
             <h1 class="h5 mb-0">Containers <span class="badge-live-status text-success" id="containers-live"><i class="ri-circle-fill"></i></span></h1>
+            {{if not .Data.List.DockerMissing}}<button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#create-modal"><i class="ri-add-line"></i> Create</button>{{end}}
         </div>
 
         {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
@@ -11,11 +15,30 @@
         </div>
 {{template "containers_terminals"}}
 {{template "containers_kill_modal" .Data.Kill}}
+{{template "containers_create_modal" .Data.Create}}
     </main>
 {{template "footer" .}}
 {{template "containers_terminals_script"}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/properties/properties.min.js"></script>
     <script>
         $(function () {
+            var envEditor = CodeMirror.fromTextArea(document.getElementById('create-env'), {
+                mode: 'properties',
+                theme: 'material-darker',
+                lineWrapping: true,
+                lineNumbers: true,
+                viewportMargin: Infinity
+            });
+
+            $('#create-modal').on('shown.bs.modal', function () {
+                envEditor.refresh();
+            });
+
+            $('#create-modal form').on('submit', function () {
+                envEditor.save();
+            });
+
             var listInterval = 3000;
 
             function setListLive(ok) {

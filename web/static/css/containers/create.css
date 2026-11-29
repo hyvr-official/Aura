@@ -1,0 +1,16 @@
+.env-editor {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.env-editor .CodeMirror {
+    height: auto;
+    font-size: .875rem;
+    font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+.env-editor .CodeMirror-scroll {
+    min-height: 5rem;
+    max-height: 12rem;
+}
