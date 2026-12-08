@@ -56,11 +56,16 @@
                                         <span class="text-nowrap {{$row.Task.StateClass}}">{{$row.Task.StateLabel}}</span> &bull;
                                         <code class="text-truncate"> {{$row.Task.Container}}</code>
                                         {{if $row.Missing}}<span class="badge text-bg-warning">Missing</span>{{end}}
+                                        {{else if $row.Task.IsRedeploy}}
+                                        <code class="text-truncate">{{$row.Task.Container}}</code>
+                                        {{if $row.Missing}}<span class="badge text-bg-warning">Missing</span>{{end}}
+                                        {{else if $row.Task.IsImage}}
+                                        <code class="text-truncate">{{$row.Task.Image}}</code>
                                         {{end}}
                                     </div>
                                 </div>
                                 <div class="task-actions">
-                                    <button type="button" class="table-row-action-btn task-edit" data-bs-toggle="tooltip" title="" data-bs-original-title="Edit" data-task-id="{{$row.Task.ID}}" data-task-type="{{$row.Task.Type}}" data-commands="{{$row.Task.Commands}}" data-repository-id="{{if $row.Task.RepositoryID}}{{$row.Task.RepositoryID}}{{end}}" data-container="{{$row.Task.Container}}" data-state="{{$row.Task.State}}"><i class="ri-edit-line"></i></button>
+                                    <button type="button" class="table-row-action-btn task-edit" data-bs-toggle="tooltip" title="" data-bs-original-title="Edit" data-task-id="{{$row.Task.ID}}" data-task-type="{{$row.Task.Type}}" data-commands="{{$row.Task.Commands}}" data-repository-id="{{if $row.Task.RepositoryID}}{{$row.Task.RepositoryID}}{{end}}" data-container="{{$row.Task.Container}}" data-state="{{$row.Task.State}}" data-image="{{$row.Task.Image}}"><i class="ri-edit-line"></i></button>
                                     <form method="post" action="/webhooks/{{$.Data.Webhook.ID}}/tasks/{{$row.Task.ID}}/delete" class="d-inline" onsubmit="return confirm('Delete this task?');">
                                         <button type="submit" class="table-row-action-btn text-danger" data-bs-toggle="tooltip" title="" data-bs-original-title="Delete"><i class="ri-delete-bin-line"></i></button>
                                     </form>
@@ -143,7 +148,7 @@
             </div>
         </div>
 
-        <div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-label" aria-hidden="true" data-bs-backdrop="static" data-open="{{if .TaskOpen}}1{{end}}" data-task-id="{{if .TaskForm.ID}}{{.TaskForm.ID}}{{end}}" data-task-type="{{.TaskForm.Type}}" data-container="{{.TaskForm.Container}}" data-repository-id="{{if .TaskForm.RepositoryID}}{{.TaskForm.RepositoryID}}{{end}}" data-base-url="/webhooks/{{.Webhook.ID}}/tasks">
+        <div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-label" aria-hidden="true" data-bs-backdrop="static" data-open="{{if .TaskOpen}}1{{end}}" data-task-id="{{if .TaskForm.ID}}{{.TaskForm.ID}}{{end}}" data-task-type="{{.TaskForm.Type}}" data-container="{{.TaskForm.Container}}" data-repository-id="{{if .TaskForm.RepositoryID}}{{.TaskForm.RepositoryID}}{{end}}" data-image="{{.TaskForm.Image}}" data-base-url="/webhooks/{{.Webhook.ID}}/tasks">
             <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
                 <form method="post" action="/webhooks/{{.Webhook.ID}}/tasks" class="modal-content" id="task-form" autocomplete="off">
                     <input type="hidden" name="type" id="task-type" value="{{.TaskForm.Type}}" autocomplete="off">
@@ -204,6 +209,32 @@
                             {{else}}
                             <p class="form-helper-text"><i class="ri-information-line"></i> The container is matched by its name, so it keeps working when the container is recreated with the same name.</p>
                             {{end}}
+                        </div>
+                        <div class="task-fields" data-type="redeploy_container">
+                            <label class="form-label" for="task-redeploy-container">Container <span class="text-danger">*</span></label>
+                            <select class="form-select{{if .TaskErrors.Container}} is-invalid{{end}}" id="task-redeploy-container" name="container" required autocomplete="off"{{if .DockerMissing}} data-unavailable="1"{{end}}>
+                                <option value="">Select a container</option>
+                                {{range .Containers}}
+                                <option value="{{.Name}}"{{if eq $.Data.TaskForm.Container .Name}} selected{{end}}>{{.Name}} · {{.Image}}</option>
+                                {{end}}
+                            </select>
+                            <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.Container}}</div>
+                            {{if .DockerMissing}}
+                            <p class="form-helper-text"><i class="ri-alert-line"></i> Docker is not installed on this server, so no containers can be selected.</p>
+                            {{else}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Pulls the latest version of the container's image, recreates the container with the same settings and starts it if it was running.</p>
+                            {{end}}
+                        </div>
+                        <div class="task-fields" data-type="pull_image">
+                            <label class="form-label" for="task-image">Image <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control{{if .TaskErrors.Image}} is-invalid{{end}}" id="task-image" name="image" value="{{.TaskForm.Image}}" list="task-image-list" placeholder="nginx:latest" maxlength="255" required autocomplete="off">
+                            <datalist id="task-image-list">
+                                {{range .Images}}
+                                <option value="{{.}}"></option>
+                                {{end}}
+                            </datalist>
+                            <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.Image}}</div>
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Image name with an optional tag. Private images are pulled with the credentials of the matching registry.</p>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -409,11 +440,14 @@
                 setTaskMode(type, id);
                 ensureOption($('#task-repository'), values.repositoryId, 'Missing repository');
                 ensureOption($('#task-container'), values.container, values.container + ' (missing)');
+                ensureOption($('#task-redeploy-container'), values.container, values.container + ' (missing)');
                 commandsEditor.setValue(values.commands || '');
                 commandsEditor.clearHistory();
                 $('#task-repository').val(values.repositoryId || '');
                 $('#task-container').val(values.container || '');
+                $('#task-redeploy-container').val(values.container || '');
                 $('#task-state').val(values.state || '');
+                $('#task-image').val(values.image || '');
                 taskModal.show();
             }
 
@@ -431,11 +465,16 @@
                     commands: button.attr('data-commands'),
                     repositoryId: button.attr('data-repository-id'),
                     container: button.attr('data-container'),
-                    state: button.attr('data-state')
+                    state: button.attr('data-state'),
+                    image: button.attr('data-image')
                 });
             });
 
             $('#task-form select').on('change', function () {
+                $(this).removeClass('is-invalid');
+            });
+
+            $('#task-image').on('input', function () {
                 $(this).removeClass('is-invalid');
             });
 
@@ -444,6 +483,8 @@
                 if ($('#task-type').val() === 'commands') {
                     commandsEditor.focus();
                     commandsEditor.setCursor(commandsEditor.lineCount(), 0);
+                } else if ($('#task-type').val() === 'pull_image') {
+                    $('#task-image').trigger('focus');
                 }
             });
 
@@ -458,8 +499,11 @@
                 var openContainer = $(taskModalEl).attr('data-container');
                 ensureOption($('#task-repository'), $(taskModalEl).attr('data-repository-id'), 'Missing repository');
                 ensureOption($('#task-container'), openContainer, openContainer + ' (missing)');
+                ensureOption($('#task-redeploy-container'), openContainer, openContainer + ' (missing)');
                 $('#task-repository').val($(taskModalEl).attr('data-repository-id') || '');
                 $('#task-container').val(openContainer || '');
+                $('#task-redeploy-container').val(openContainer || '');
+                $('#task-image').val($(taskModalEl).attr('data-image') || '');
                 taskModal.show();
             } else {
                 showFields('commands');

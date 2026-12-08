@@ -192,6 +192,10 @@ func (r *Runner) taskTitle(t Task) string {
 		}
 	case TypeContainer:
 		return ": " + StateLabel(t.State) + " " + t.Container
+	case TypeRedeploy:
+		return ": " + t.Container
+	case TypeImage:
+		return ": " + t.Image
 	}
 	return ""
 }
@@ -204,6 +208,10 @@ func (r *Runner) execute(t Task) (string, error) {
 		return r.pull(t.RepositoryID)
 	case TypeContainer:
 		return changeContainer(t.Container, t.State)
+	case TypeRedeploy:
+		return redeployContainer(t.Container)
+	case TypeImage:
+		return pullImage(t.Image)
 	}
 	return "", fmt.Errorf("unknown task type %q", t.Type)
 }
@@ -278,4 +286,29 @@ func changeContainer(name, state string) (string, error) {
 		return text, err
 	}
 	return text, nil
+}
+
+func redeployContainer(name string) (string, error) {
+	if !containers.ValidID(name) {
+		return "", fmt.Errorf("invalid container name %q", name)
+	}
+	text := "$ redeploy container " + name + "\n"
+	if _, err := containers.Redeploy(name); err != nil {
+		if errors.Is(err, containers.ErrNotFound) {
+			return text, fmt.Errorf("container %s no longer exists", name)
+		}
+		return text, err
+	}
+	return text + "Pulled the latest image and recreated the container.\n", nil
+}
+
+func pullImage(ref string) (string, error) {
+	if !containers.ValidImageRef(ref) {
+		return "", fmt.Errorf("invalid image reference %q", ref)
+	}
+	text := "$ docker pull " + ref + "\n"
+	if err := containers.PullImage(ref); err != nil {
+		return text, err
+	}
+	return text + "Pulled the latest version of the image.\n", nil
 }

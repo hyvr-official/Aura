@@ -51,6 +51,7 @@ type webhooksShowData struct {
 	States        []webhooks.StateOption
 	Repositories  []repositories.Repository
 	Containers    []containers.Container
+	Images        []string
 	DockerMissing bool
 	DockerError   string
 	Flash         string
@@ -303,6 +304,7 @@ func webhookTaskFromForm(r *http.Request, typ string) webhooks.Task {
 		RepositoryID: repoID,
 		Container:    r.PostFormValue("container"),
 		State:        r.PostFormValue("state"),
+		Image:        r.PostFormValue("image"),
 	}
 	t.Normalize()
 	return t
@@ -375,7 +377,7 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 		case webhooks.TypePull:
 			name, found := repoNames[t.RepositoryID]
 			row.RepositoryName, row.Missing = name, !found
-		case webhooks.TypeContainer:
+		case webhooks.TypeContainer, webhooks.TypeRedeploy:
 			row.Missing = err == nil && !containerNames[t.Container]
 		}
 		data.Tasks = append(data.Tasks, row)
@@ -390,11 +392,32 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 	data.States = webhooks.States()
 	data.Repositories = repoList
 	data.Containers = containerList
+	if err == nil {
+		data.Images = webhookImageRefs()
+	}
 	h.render(w, status, "webhooks/show.html", page{
 		Title:  wh.Name,
 		Active: "webhooks",
 		Data:   data,
 	})
+}
+
+func webhookImageRefs() []string {
+	list, err := containers.ListImages()
+	if err != nil {
+		log.Printf("webhook: list images: %v", err)
+		return nil
+	}
+	seen := map[string]bool{}
+	refs := make([]string, 0, len(list))
+	for _, img := range list {
+		if !img.Tagged() || seen[img.Ref()] {
+			continue
+		}
+		seen[img.Ref()] = true
+		refs = append(refs, img.Ref())
+	}
+	return refs
 }
 
 func (h *Handlers) findWebhook(w http.ResponseWriter, r *http.Request) (webhooks.Webhook, bool) {

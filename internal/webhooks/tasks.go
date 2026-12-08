@@ -11,6 +11,8 @@ const (
 	TypeCommands  = "commands"
 	TypePull      = "pull_repository"
 	TypeContainer = "container_state"
+	TypeRedeploy  = "redeploy_container"
+	TypeImage     = "pull_image"
 )
 
 const (
@@ -19,7 +21,10 @@ const (
 	StateStop    = "stop"
 )
 
-const maxCommandsLength = 64 << 10
+const (
+	maxCommandsLength = 64 << 10
+	maxImageLength    = 255
+)
 
 type TaskType struct {
 	Type        string
@@ -32,6 +37,8 @@ var taskTypes = []TaskType{
 	{Type: TypeCommands, Label: "Run commands", Icon: "ri-terminal-box-line", Description: "Run bash commands on the server."},
 	{Type: TypePull, Label: "Pull repository", Icon: "ri-git-repository-line", Description: "Pull the latest changes of a repository."},
 	{Type: TypeContainer, Label: "Change container state", Icon: "ri-box-3-line", Description: "Start, restart or stop a container."},
+	{Type: TypeRedeploy, Label: "Redeploy container", Icon: "ri-restart-line", Description: "Pull the latest image and recreate a container."},
+	{Type: TypeImage, Label: "Pull image", Icon: "ri-download-cloud-2-line", Description: "Pull the latest version of a Docker image."},
 }
 
 func Types() []TaskType {
@@ -83,6 +90,7 @@ type Task struct {
 	RepositoryID int64
 	Container    string
 	State        string
+	Image        string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
@@ -137,19 +145,26 @@ func (t Task) CommandLines() int {
 func (t Task) IsCommands() bool  { return t.Type == TypeCommands }
 func (t Task) IsPull() bool      { return t.Type == TypePull }
 func (t Task) IsContainer() bool { return t.Type == TypeContainer }
+func (t Task) IsRedeploy() bool  { return t.Type == TypeRedeploy }
+func (t Task) IsImage() bool     { return t.Type == TypeImage }
 
 func (t *Task) Normalize() {
 	t.Type = strings.TrimSpace(t.Type)
 	t.Commands = strings.TrimSpace(strings.ReplaceAll(t.Commands, "\r\n", "\n"))
 	t.Container = strings.TrimSpace(t.Container)
 	t.State = strings.TrimSpace(t.State)
+	t.Image = strings.TrimSpace(t.Image)
 	switch t.Type {
 	case TypeCommands:
-		t.RepositoryID, t.Container, t.State = 0, "", ""
+		t.RepositoryID, t.Container, t.State, t.Image = 0, "", "", ""
 	case TypePull:
-		t.Commands, t.Container, t.State = "", "", ""
+		t.Commands, t.Container, t.State, t.Image = "", "", "", ""
 	case TypeContainer:
-		t.Commands, t.RepositoryID = "", 0
+		t.Commands, t.RepositoryID, t.Image = "", 0, ""
+	case TypeRedeploy:
+		t.Commands, t.RepositoryID, t.State, t.Image = "", 0, "", ""
+	case TypeImage:
+		t.Commands, t.RepositoryID, t.Container, t.State = "", 0, "", ""
 	}
 }
 
@@ -177,17 +192,29 @@ func (t Task) Validate() map[string]string {
 		default:
 			errs["State"] = "Select a state."
 		}
+	case TypeRedeploy:
+		if t.Container == "" {
+			errs["Container"] = "Select a container."
+		} else if !containers.ValidID(t.Container) {
+			errs["Container"] = "Select a valid container."
+		}
+	case TypeImage:
+		if t.Image == "" {
+			errs["Image"] = "Image is required."
+		} else if len(t.Image) > maxImageLength || !containers.ValidImageRef(t.Image) {
+			errs["Image"] = "Enter a valid image, like nginx:latest."
+		}
 	default:
 		errs["Type"] = "Select a valid task."
 	}
 	return errs
 }
 
-const taskColumns = "id, webhook_id, type, position, commands, repository_id, container, state, created_at, updated_at"
+const taskColumns = "id, webhook_id, type, position, commands, repository_id, container, state, image, created_at, updated_at"
 
 func scanTask(row scanner) (Task, error) {
 	var t Task
-	err := row.Scan(&t.ID, &t.WebhookID, &t.Type, &t.Position, &t.Commands, &t.RepositoryID, &t.Container, &t.State, &t.CreatedAt, &t.UpdatedAt)
+	err := row.Scan(&t.ID, &t.WebhookID, &t.Type, &t.Position, &t.Commands, &t.RepositoryID, &t.Container, &t.State, &t.Image, &t.CreatedAt, &t.UpdatedAt)
 	return t, err
 }
 
@@ -239,9 +266,9 @@ func (s *Store) CreateTask(t *Task) error {
 		return err
 	}
 	res, err := s.db.Exec(
-		`INSERT INTO webhook_tasks (webhook_id, type, position, commands, repository_id, container, state, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		t.WebhookID, t.Type, position, t.Commands, t.RepositoryID, t.Container, t.State, now, now,
+		`INSERT INTO webhook_tasks (webhook_id, type, position, commands, repository_id, container, state, image, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.WebhookID, t.Type, position, t.Commands, t.RepositoryID, t.Container, t.State, t.Image, now, now,
 	)
 	if err != nil {
 		return err
@@ -254,8 +281,8 @@ func (s *Store) CreateTask(t *Task) error {
 func (s *Store) UpdateTask(t *Task) error {
 	now := time.Now().UTC()
 	res, err := s.db.Exec(
-		"UPDATE webhook_tasks SET commands = ?, repository_id = ?, container = ?, state = ?, updated_at = ? WHERE webhook_id = ? AND id = ?",
-		t.Commands, t.RepositoryID, t.Container, t.State, now, t.WebhookID, t.ID,
+		"UPDATE webhook_tasks SET commands = ?, repository_id = ?, container = ?, state = ?, image = ?, updated_at = ? WHERE webhook_id = ? AND id = ?",
+		t.Commands, t.RepositoryID, t.Container, t.State, t.Image, now, t.WebhookID, t.ID,
 	)
 	if err != nil {
 		return err
