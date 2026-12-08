@@ -10,7 +10,7 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body p-3">
-                <form method="post" action="{{if .Compose.ID}}/compose/{{.Compose.ID}}{{else}}/compose{{end}}" novalidate>
+                <form id="compose-form" method="post" action="{{if .Compose.ID}}/compose/{{.Compose.ID}}{{else}}/compose{{end}}" novalidate>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Compose.Name}}" required autofocus>
@@ -32,7 +32,7 @@
                         {{end}}
                     </div>
 
-                    <div class="mb-4" id="field-path">
+                    <div id="field-path">
                         <label for="path" class="form-label">Folder path <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <input type="text" class="form-control{{if index .Errors "Path"}} is-invalid{{end}}" id="path" name="path" autocomplete="off" value="{{.Compose.Path}}" placeholder="/var/www/app">
@@ -58,7 +58,7 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">{{if .Compose.ID}}Save changes{{else}}Create compose{{end}}</button>
+                <button type="submit" form="compose-form" class="btn btn-primary d-block ms-auto">{{if .Compose.ID}}Save changes{{else}}Create compose{{end}}</button>
             </div>
         </div>
         {{end}}

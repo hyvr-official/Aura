@@ -29,7 +29,7 @@
                                 {{if .RepositoryMissing}}
                                 <span class="badge text-bg-warning">Repository missing</span>
                                 {{else}}
-                                <a href="/repositories/{{.Repository.ID}}" class="link-body-emphasis">{{.Repository.Name}}</a>
+                                <a href="/repositories/{{.Repository.ID}}" class="link-body-emphasis text-decoration-none">{{.Repository.Name}}</a>
                                 <div><code class="small text-break">{{.Repository.Path}}</code></div>
                                 {{end}}
                                 {{else}}
