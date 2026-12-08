@@ -13,6 +13,7 @@ import (
 	"aura/internal/database"
 	"aura/internal/files"
 	"aura/internal/handlers"
+	"aura/internal/registries"
 	"aura/internal/repositories"
 	"aura/internal/timezone"
 	"aura/internal/tlsconfig"
@@ -71,7 +72,10 @@ func main() {
 	}
 	hookRunner := webhooks.NewRunner(webhookStore, repos, git)
 	hookRunner.Start()
-	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, compose.NewStore(db), compose.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner)
+	registryStore := registries.NewStore(db)
+	registryAuth := registries.NewAuthenticator(registryStore)
+	registryAuth.Start()
+	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, compose.NewStore(db), compose.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 
 	mux := http.NewServeMux()
@@ -122,6 +126,14 @@ func main() {
 	mux.Handle("POST /images/tag", protected(h.ImagesTag))
 	mux.Handle("GET /images/export", protected(h.ImagesExport))
 	mux.Handle("POST /images/remove", protected(h.ImagesRemove))
+	mux.Handle("GET /registries", protected(h.RegistriesIndex))
+	mux.Handle("GET /registries/create", protected(h.RegistriesCreate))
+	mux.Handle("POST /registries", protected(h.RegistriesStore))
+	mux.Handle("GET /registries/{id}/edit", protected(h.RegistriesEdit))
+	mux.Handle("POST /registries/{id}", protected(h.RegistriesUpdate))
+	mux.Handle("POST /registries/{id}/delete", protected(h.RegistriesDelete))
+	mux.Handle("POST /registries/test", protected(h.RegistriesTestForm))
+	mux.Handle("POST /registries/{id}/test", protected(h.RegistriesTest))
 
 	mux.Handle("GET /files", protected(h.FilesIndex))
 	mux.Handle("GET /files/content", protected(h.FilesContent))

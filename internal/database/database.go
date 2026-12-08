@@ -99,6 +99,21 @@ func migrate(db *sql.DB) error {
 			updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
 
+		CREATE TABLE IF NOT EXISTS registries (
+			id             INTEGER PRIMARY KEY AUTOINCREMENT,
+			name           TEXT     NOT NULL DEFAULT '',
+			type           TEXT     NOT NULL DEFAULT '',
+			visibility     TEXT     NOT NULL DEFAULT 'private',
+			url            TEXT     NOT NULL DEFAULT '',
+			username       TEXT     NOT NULL DEFAULT '',
+			password       TEXT     NOT NULL DEFAULT '',
+			aws_region     TEXT     NOT NULL DEFAULT '',
+			aws_access_key TEXT     NOT NULL DEFAULT '',
+			aws_secret_key TEXT     NOT NULL DEFAULT '',
+			created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);
+
 		CREATE TABLE IF NOT EXISTS console_commands (
 			id         INTEGER PRIMARY KEY AUTOINCREMENT,
 			name       TEXT     NOT NULL DEFAULT '',
@@ -126,6 +141,7 @@ func migrate(db *sql.DB) error {
 			repository_id INTEGER  NOT NULL DEFAULT 0,
 			container     TEXT     NOT NULL DEFAULT '',
 			state         TEXT     NOT NULL DEFAULT '',
+			image         TEXT     NOT NULL DEFAULT '',
 			created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
@@ -189,6 +205,11 @@ func migrate(db *sql.DB) error {
 		"repository_id INTEGER NOT NULL DEFAULT 0",
 		"deploy_commands TEXT NOT NULL DEFAULT ''",
 		"down_commands TEXT NOT NULL DEFAULT ''",
+	}); err != nil {
+		return err
+	}
+	if err := addColumns(db, "webhook_tasks", []string{
+		"image TEXT NOT NULL DEFAULT ''",
 	}); err != nil {
 		return err
 	}

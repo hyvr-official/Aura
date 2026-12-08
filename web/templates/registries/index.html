@@ -1,0 +1,94 @@
+{{template "header" .}}
+    <main class="container py-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h1 class="h5 mb-0">Registries</h1>
+            <a href="/registries/create" class="btn btn-primary"><i class="ri-add-circle-line"></i> New registry</a>
+        </div>
+
+        {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+
+        <div class="card shadow-sm border-0">
+            {{if .Data.Registries}}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Registry URL</th>
+                            <th>Visibility</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Data.Registries}}
+                        <tr>
+                            <td class="text-nowrap fw-medium"><a href="/registries/{{.ID}}/edit" class="link-body-emphasis text-decoration-none">{{.Name}}</a></td>
+                            <td class="text-nowrap">
+                                {{if .IsAmazonECR}}
+                                <span class="badge text-bg-warning"><i class="ri-amazon-line"></i> {{.TypeLabel}}</span>
+                                {{else}}
+                                <span class="badge text-bg-secondary"><i class="ri-server-line"></i> {{.TypeLabel}}</span>
+                                {{end}}
+                            </td>
+                            <td><code class="text-nowrap">{{.URL}}</code></td>
+                            <td class="text-nowrap">
+                                {{if .IsPublic}}
+                                <span class="badge text-bg-info"><i class="ri-global-line"></i> Public</span>
+                                {{else}}
+                                <span class="badge text-bg-primary"><i class="ri-lock-line"></i> Private</span>
+                                {{end}}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="dropdown table-context-dropdown">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button type="button" class="dropdown-item registry-test" data-id="{{.ID}}"><i class="ri-plug-line me-2"></i>Test connection</button></li>
+                                        <li><a class="dropdown-item" href="/registries/{{.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
+                                        <li>
+                                            <form method="post" action="/registries/{{.ID}}/delete" onsubmit="return confirm('Delete this registry?');">
+                                                <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">No registries yet</p>
+            </div>
+            {{end}}
+        </div>
+    </main>
+{{template "footer" .}}
+    <script>
+        $(function () {
+            $('.registry-test').on('click', function () {
+                var item = $(this);
+                if (item.prop('disabled')) {
+                    return;
+                }
+                item.prop('disabled', true);
+                var toast = showToast('Testing the connection...', 'info');
+                $.ajax({ url: '/registries/' + item.data('id') + '/test', method: 'POST', dataType: 'json' })
+                    .done(function (result) {
+                        showToast($('<div>').text(result.message).html(), result.ok ? 'success' : 'danger');
+                    })
+                    .fail(function () {
+                        showToast('Testing the connection failed. Check the server logs.', 'danger');
+                    })
+                    .always(function () {
+                        if (toast) {
+                            toast.hideToast();
+                        }
+                        item.prop('disabled', false);
+                    });
+            });
+        });
+    </script>

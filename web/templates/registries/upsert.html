@@ -1,0 +1,165 @@
+{{template "header" .}}
+    <main class="container py-4" style="max-width: 640px;">
+        <a href="/registries" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to registries</a>
+        <h1 class="h5 mt-2 mb-3">{{.Title}}</h1>
+
+        {{with .Data}}
+        {{with index .Errors "General"}}
+        <span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>
+        {{end}}
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-3">
+                <form id="registry-form" method="post" action="{{if .Registry.ID}}/registries/{{.Registry.ID}}{{else}}/registries{{end}}" novalidate>
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Registry.Name}}" required autofocus>
+                        {{with index .Errors "Name"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Type <span class="text-danger">*</span></label>
+                        <select class="form-select{{if index .Errors "Type"}} is-invalid{{end}}" id="type" name="type" autocomplete="off" required>
+                            {{range .Types}}
+                            <option value="{{.Value}}"{{if eq .Value $.Data.Registry.Type}} selected{{end}}>{{.Label}}</option>
+                            {{end}}
+                        </select>
+                        {{with index .Errors "Type"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="url" class="form-label">Registry URL <span class="text-danger">*</span></label>
+                        <div class="input-group{{if index .Errors "URL"}} is-invalid{{end}}">
+                            <input type="text" class="form-control{{if index .Errors "URL"}} is-invalid{{end}}" id="url" name="url" autocomplete="off" value="{{.Registry.URL}}" required>
+                            <input type="radio" class="btn-check" name="visibility" id="visibility-private" value="private" autocomplete="off"{{if not .Registry.IsPublic}} checked{{end}}>
+                            <label class="btn btn-outline-secondary" for="visibility-private"><i class="ri-lock-line"></i> Private</label>
+                            <input type="radio" class="btn-check" name="visibility" id="visibility-public" value="public" autocomplete="off"{{if .Registry.IsPublic}} checked{{end}}>
+                            <label class="btn btn-outline-secondary" for="visibility-public"><i class="ri-global-line"></i> Public</label>
+                        </div>
+                        {{with index .Errors "URL"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <p class="form-helper-text" id="url-helper"><i class="ri-information-line"></i> <span></span></p>
+                    </div>
+
+                    <div id="generic-fields" class="{{if or .Registry.IsPublic (not .Registry.IsGeneric)}}d-none{{end}}">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control{{if index .Errors "Username"}} is-invalid{{end}}" id="username" name="username" autocomplete="off" value="{{.Registry.Username}}" required>
+                            {{with index .Errors "Username"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password or access token{{if not .HasPassword}} <span class="text-danger">*</span>{{end}}</label>
+                            <div class="input-group{{if index .Errors "Password"}} is-invalid{{end}}">
+                                <input type="password" class="form-control{{if index .Errors "Password"}} is-invalid{{end}}" id="password" name="password" autocomplete="off" value="{{if not .Registry.ID}}{{.Registry.Password}}{{end}}"{{if not .HasPassword}} required{{end}}>
+                                <button type="button" class="btn btn-outline-secondary secret-toggle" data-target="#password" aria-label="Show password"><i class="ri-eye-line"></i></button>
+                            </div>
+                            {{with index .Errors "Password"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            {{if .HasPassword}}<p class="form-helper-text"><i class="ri-information-line"></i> Leave blank to keep the current password.</p>{{end}}
+                        </div>
+                    </div>
+
+                    <div id="ecr-fields" class="{{if or .Registry.IsPublic (not .Registry.IsAmazonECR)}}d-none{{end}}">
+                        <div class="mb-3">
+                            <label for="aws_region" class="form-label">AWS region <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control{{if index .Errors "AWSRegion"}} is-invalid{{end}}" id="aws_region" name="aws_region" autocomplete="off" value="{{.Registry.AWSRegion}}" placeholder="us-east-1" required>
+                            {{with index .Errors "AWSRegion"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="aws_access_key" class="form-label">AWS access key ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control{{if index .Errors "AWSAccessKey"}} is-invalid{{end}}" id="aws_access_key" name="aws_access_key" autocomplete="off" value="{{.Registry.AWSAccessKey}}" required>
+                            {{with index .Errors "AWSAccessKey"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="aws_secret_key" class="form-label">AWS secret access key{{if not .HasSecret}} <span class="text-danger">*</span>{{end}}</label>
+                            <div class="input-group{{if index .Errors "AWSSecretKey"}} is-invalid{{end}}">
+                                <input type="password" class="form-control{{if index .Errors "AWSSecretKey"}} is-invalid{{end}}" id="aws_secret_key" name="aws_secret_key" autocomplete="off" value="{{if not .Registry.ID}}{{.Registry.AWSSecretKey}}{{end}}"{{if not .HasSecret}} required{{end}}>
+                                <button type="button" class="btn btn-outline-secondary secret-toggle" data-target="#aws_secret_key" aria-label="Show secret access key"><i class="ri-eye-line"></i></button>
+                            </div>
+                            {{with index .Errors "AWSSecretKey"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> {{if .HasSecret}}Leave blank to keep the current secret access key.{{else}}The IAM user needs the ecr:GetAuthorizationToken permission.{{end}}</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary me-auto" id="test-connection" data-id="{{.Registry.ID}}"><i class="ri-plug-line"></i> Test connection</button>
+                <button type="submit" form="registry-form" class="btn btn-primary">{{if .Registry.ID}}Save changes{{else}}Create registry{{end}}</button>
+            </div>
+        </div>
+        {{end}}
+    </main>
+{{template "footer" .}}
+    <script>
+        $(function () {
+            var texts = {
+                generic_private: {
+                    placeholder: 'registry.example.com',
+                    helper: 'Host of the registry, for example docker.io, ghcr.io or registry.example.com.'
+                },
+                generic_public: {
+                    placeholder: 'registry.example.com',
+                    helper: 'Host of the registry. No credentials are needed for public registries.'
+                },
+                amazon_ecr_private: {
+                    placeholder: '123456789012.dkr.ecr.us-east-1.amazonaws.com',
+                    helper: 'Private ECR registry host for your AWS account and region.'
+                },
+                amazon_ecr_public: {
+                    placeholder: 'public.ecr.aws/alias',
+                    helper: 'Public ECR gallery URL. No AWS credentials are needed.'
+                }
+            };
+
+            function syncFields() {
+                var type = $('#type').val();
+                var visibility = $('input[name="visibility"]:checked').val();
+                var isPrivate = visibility === 'private';
+                var text = texts[type + '_' + visibility] || texts.generic_private;
+                $('#url').attr('placeholder', text.placeholder);
+                $('#url-helper span').text(text.helper);
+                $('#generic-fields').toggleClass('d-none', !(isPrivate && type === 'generic'));
+                $('#ecr-fields').toggleClass('d-none', !(isPrivate && type === 'amazon_ecr'));
+            }
+
+            $('#type, input[name="visibility"]').on('change', syncFields);
+            syncFields();
+
+            $('#url').on('blur', function () {
+                var match = $(this).val().match(/\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com/);
+                if (match && $('#aws_region').val() === '') {
+                    $('#aws_region').val(match[1]);
+                }
+            });
+
+            $('.secret-toggle').on('click', function () {
+                var input = $($(this).data('target'));
+                var hidden = input.attr('type') === 'password';
+                input.attr('type', hidden ? 'text' : 'password');
+                $(this).empty().append(renderTemplate('tpl-eye-icon', { hidden: hidden }));
+            });
+
+            $('#test-connection').on('click', function () {
+                var button = $(this);
+                var original = button.html();
+                var data = $('#registry-form').serializeArray();
+                data.push({ name: 'id', value: button.data('id') });
+                button.prop('disabled', true).empty().append(renderTemplate('tpl-spinner-button', { label: 'Testing...' }));
+                $.ajax({ url: '/registries/test', method: 'POST', data: $.param(data), dataType: 'json' })
+                    .done(function (result) {
+                        showToast($('<div>').text(result.message).html(), result.ok ? 'success' : 'danger');
+                    })
+                    .fail(function () {
+                        showToast('Testing the connection failed. Check the server logs.', 'danger');
+                    })
+                    .always(function () {
+                        button.prop('disabled', false).html(original);
+                    });
+            });
+
+            $('#registry-form').on('submit', function () {
+                $('button[form="registry-form"]').prop('disabled', true).empty().append(renderTemplate('tpl-spinner-button', { label: 'Saving...' }));
+            });
+        });
+    </script>
