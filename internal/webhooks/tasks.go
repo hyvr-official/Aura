@@ -13,12 +13,15 @@ const (
 	TypeContainer = "container_state"
 	TypeRedeploy  = "redeploy_container"
 	TypeImage     = "pull_image"
+	TypeCompose   = "compose_state"
 )
 
 const (
 	StateStart   = "start"
 	StateRestart = "restart"
 	StateStop    = "stop"
+	StateUp      = "up"
+	StateDown    = "down"
 )
 
 const (
@@ -39,6 +42,7 @@ var taskTypes = []TaskType{
 	{Type: TypeContainer, Label: "Change container state", Icon: "ri-box-3-line", Description: "Start, restart or stop a container."},
 	{Type: TypeRedeploy, Label: "Redeploy container", Icon: "ri-restart-line", Description: "Pull the latest image and recreate a container."},
 	{Type: TypeImage, Label: "Pull image", Icon: "ri-download-cloud-2-line", Description: "Pull the latest version of a Docker image."},
+	{Type: TypeCompose, Label: "Compose up or down", Icon: "ri-stack-line", Description: "Bring a compose file up or down using its commands."},
 }
 
 func Types() []TaskType {
@@ -72,8 +76,15 @@ func States() []StateOption {
 	}
 }
 
+func ComposeStates() []StateOption {
+	return []StateOption{
+		{Value: StateUp, Label: "Up"},
+		{Value: StateDown, Label: "Down"},
+	}
+}
+
 func StateLabel(state string) string {
-	for _, option := range States() {
+	for _, option := range append(States(), ComposeStates()...) {
 		if option.Value == state {
 			return option.Label
 		}
@@ -82,17 +93,19 @@ func StateLabel(state string) string {
 }
 
 type Task struct {
-	ID           int64
-	WebhookID    int64
-	Type         string
-	Position     int
-	Commands     string
-	RepositoryID int64
-	Container    string
-	State        string
-	Image        string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID            int64
+	WebhookID     int64
+	Type          string
+	Position      int
+	Commands      string
+	RepositoryID  int64
+	Container     string
+	State         string
+	Image         string
+	ComposeID     int64
+	ComposeFolder string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 func (t Task) TypeLabel() string {
@@ -115,9 +128,9 @@ func (t Task) StateLabel() string {
 
 func (t Task) StateClass() string {
 	switch t.State {
-	case StateStart:
+	case StateStart, StateUp:
 		return "text-success"
-	case StateStop:
+	case StateStop, StateDown:
 		return "text-danger"
 	}
 	return "text-warning"
@@ -147,6 +160,7 @@ func (t Task) IsPull() bool      { return t.Type == TypePull }
 func (t Task) IsContainer() bool { return t.Type == TypeContainer }
 func (t Task) IsRedeploy() bool  { return t.Type == TypeRedeploy }
 func (t Task) IsImage() bool     { return t.Type == TypeImage }
+func (t Task) IsCompose() bool   { return t.Type == TypeCompose }
 
 func (t *Task) Normalize() {
 	t.Type = strings.TrimSpace(t.Type)
@@ -154,6 +168,7 @@ func (t *Task) Normalize() {
 	t.Container = strings.TrimSpace(t.Container)
 	t.State = strings.TrimSpace(t.State)
 	t.Image = strings.TrimSpace(t.Image)
+	t.ComposeFolder = strings.TrimSpace(t.ComposeFolder)
 	switch t.Type {
 	case TypeCommands:
 		t.RepositoryID, t.Container, t.State, t.Image = 0, "", "", ""
@@ -165,6 +180,11 @@ func (t *Task) Normalize() {
 		t.Commands, t.RepositoryID, t.State, t.Image = "", 0, "", ""
 	case TypeImage:
 		t.Commands, t.RepositoryID, t.Container, t.State = "", 0, "", ""
+	case TypeCompose:
+		t.Commands, t.RepositoryID, t.Container, t.Image = "", 0, "", ""
+	}
+	if t.Type != TypeCompose {
+		t.ComposeID, t.ComposeFolder = 0, ""
 	}
 }
 
@@ -204,17 +224,29 @@ func (t Task) Validate() map[string]string {
 		} else if len(t.Image) > maxImageLength || !containers.ValidImageRef(t.Image) {
 			errs["Image"] = "Enter a valid image, like nginx:latest."
 		}
+	case TypeCompose:
+		if t.ComposeID <= 0 {
+			errs["ComposeID"] = "Select a compose."
+		}
+		if t.ComposeFolder == "" {
+			errs["ComposeFolder"] = "Select a compose file."
+		}
+		switch t.State {
+		case StateUp, StateDown:
+		default:
+			errs["State"] = "Select an action."
+		}
 	default:
 		errs["Type"] = "Select a valid task."
 	}
 	return errs
 }
 
-const taskColumns = "id, webhook_id, type, position, commands, repository_id, container, state, image, created_at, updated_at"
+const taskColumns = "id, webhook_id, type, position, commands, repository_id, container, state, image, compose_id, compose_folder, created_at, updated_at"
 
 func scanTask(row scanner) (Task, error) {
 	var t Task
-	err := row.Scan(&t.ID, &t.WebhookID, &t.Type, &t.Position, &t.Commands, &t.RepositoryID, &t.Container, &t.State, &t.Image, &t.CreatedAt, &t.UpdatedAt)
+	err := row.Scan(&t.ID, &t.WebhookID, &t.Type, &t.Position, &t.Commands, &t.RepositoryID, &t.Container, &t.State, &t.Image, &t.ComposeID, &t.ComposeFolder, &t.CreatedAt, &t.UpdatedAt)
 	return t, err
 }
 
@@ -266,9 +298,9 @@ func (s *Store) CreateTask(t *Task) error {
 		return err
 	}
 	res, err := s.db.Exec(
-		`INSERT INTO webhook_tasks (webhook_id, type, position, commands, repository_id, container, state, image, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		t.WebhookID, t.Type, position, t.Commands, t.RepositoryID, t.Container, t.State, t.Image, now, now,
+		`INSERT INTO webhook_tasks (webhook_id, type, position, commands, repository_id, container, state, image, compose_id, compose_folder, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.WebhookID, t.Type, position, t.Commands, t.RepositoryID, t.Container, t.State, t.Image, t.ComposeID, t.ComposeFolder, now, now,
 	)
 	if err != nil {
 		return err
@@ -281,8 +313,8 @@ func (s *Store) CreateTask(t *Task) error {
 func (s *Store) UpdateTask(t *Task) error {
 	now := time.Now().UTC()
 	res, err := s.db.Exec(
-		"UPDATE webhook_tasks SET commands = ?, repository_id = ?, container = ?, state = ?, image = ?, updated_at = ? WHERE webhook_id = ? AND id = ?",
-		t.Commands, t.RepositoryID, t.Container, t.State, t.Image, now, t.WebhookID, t.ID,
+		"UPDATE webhook_tasks SET commands = ?, repository_id = ?, container = ?, state = ?, image = ?, compose_id = ?, compose_folder = ?, updated_at = ? WHERE webhook_id = ? AND id = ?",
+		t.Commands, t.RepositoryID, t.Container, t.State, t.Image, t.ComposeID, t.ComposeFolder, now, t.WebhookID, t.ID,
 	)
 	if err != nil {
 		return err

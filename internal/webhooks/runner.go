@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"aura/internal/compose"
 	"aura/internal/containers"
 	"aura/internal/repositories"
 )
@@ -23,18 +24,20 @@ const (
 )
 
 type Runner struct {
-	store  *Store
-	repos  *repositories.Store
-	git    *repositories.Git
-	mu     sync.Mutex
-	queue  []int64
-	busy   bool
-	signal chan struct{}
-	once   sync.Once
+	store   *Store
+	repos   *repositories.Store
+	git     *repositories.Git
+	compose *compose.Store
+	docker  *compose.Docker
+	mu      sync.Mutex
+	queue   []int64
+	busy    bool
+	signal  chan struct{}
+	once    sync.Once
 }
 
-func NewRunner(store *Store, repos *repositories.Store, git *repositories.Git) *Runner {
-	return &Runner{store: store, repos: repos, git: git, signal: make(chan struct{}, 1)}
+func NewRunner(store *Store, repos *repositories.Store, git *repositories.Git, composes *compose.Store, docker *compose.Docker) *Runner {
+	return &Runner{store: store, repos: repos, git: git, compose: composes, docker: docker, signal: make(chan struct{}, 1)}
 }
 
 func (r *Runner) Start() {
@@ -196,6 +199,10 @@ func (r *Runner) taskTitle(t Task) string {
 		return ": " + t.Container
 	case TypeImage:
 		return ": " + t.Image
+	case TypeCompose:
+		if p, err := r.compose.Get(t.ComposeID); err == nil {
+			return ": " + StateLabel(t.State) + " " + p.Name
+		}
 	}
 	return ""
 }
@@ -212,6 +219,8 @@ func (r *Runner) execute(t Task) (string, error) {
 		return redeployContainer(t.Container)
 	case TypeImage:
 		return pullImage(t.Image)
+	case TypeCompose:
+		return r.composeState(t)
 	}
 	return "", fmt.Errorf("unknown task type %q", t.Type)
 }
@@ -262,6 +271,69 @@ func (r *Runner) pull(repositoryID int64) (string, error) {
 	}
 	if waited {
 		output = "Waited for another operation on this repository to finish.\n" + output
+	}
+	return output, err
+}
+
+func (r *Runner) composeRoot(p compose.Compose) (string, error) {
+	if p.IsFolder() {
+		return p.Path, nil
+	}
+	repo, err := r.repos.Get(p.RepositoryID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errors.New("the repository of this compose no longer exists")
+	}
+	if err != nil {
+		return "", fmt.Errorf("load repository: %w", err)
+	}
+	return repo.Path, nil
+}
+
+func (r *Runner) composeState(t Task) (string, error) {
+	p, err := r.compose.Get(t.ComposeID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errors.New("the compose of this task no longer exists")
+	}
+	if err != nil {
+		return "", fmt.Errorf("load compose: %w", err)
+	}
+	root, err := r.composeRoot(p)
+	if err != nil {
+		return "", err
+	}
+	folder, found := compose.FindFolder(root, t.ComposeFolder)
+	if !found {
+		return "", fmt.Errorf("compose file %q was not found in %s", t.ComposeFolder, p.Name)
+	}
+	var fn func(compose.Compose, compose.Folder) (string, error)
+	var action string
+	switch t.State {
+	case StateUp:
+		fn, action = r.docker.Deploy, compose.ActionDeploy
+	case StateDown:
+		fn, action = r.docker.Down, compose.ActionDown
+	default:
+		return "", fmt.Errorf("unknown compose action %q", t.State)
+	}
+	var output string
+	waited := false
+	deadline := time.Now().Add(pullWaitLimit)
+	for {
+		output, err = fn(p, folder)
+		if !errors.Is(err, compose.ErrBusy) || time.Now().After(deadline) {
+			break
+		}
+		waited = true
+		time.Sleep(pullRetryInterval)
+	}
+	if errors.Is(err, compose.ErrBusy) {
+		return "", fmt.Errorf("another operation on compose %s was still running after waiting %s", p.Name, pullWaitLimit)
+	}
+	if serr := r.compose.SaveAction(p.ID, action, folder.Rel, output); serr != nil {
+		log.Printf("webhook compose %q: save action: %v", p.Name, serr)
+	}
+	if waited {
+		output = "Waited for another operation on this compose to finish.\n" + output
 	}
 	return output, err
 }

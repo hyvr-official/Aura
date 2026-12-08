@@ -142,6 +142,8 @@ func migrate(db *sql.DB) error {
 			container     TEXT     NOT NULL DEFAULT '',
 			state         TEXT     NOT NULL DEFAULT '',
 			image         TEXT     NOT NULL DEFAULT '',
+			compose_id    INTEGER  NOT NULL DEFAULT 0,
+			compose_folder TEXT    NOT NULL DEFAULT '',
 			created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
@@ -210,6 +212,8 @@ func migrate(db *sql.DB) error {
 	}
 	if err := addColumns(db, "webhook_tasks", []string{
 		"image TEXT NOT NULL DEFAULT ''",
+		"compose_id INTEGER NOT NULL DEFAULT 0",
+		"compose_folder TEXT NOT NULL DEFAULT ''",
 	}); err != nil {
 		return err
 	}

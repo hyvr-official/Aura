@@ -331,16 +331,19 @@ func (h *Handlers) composeFolder(p compose.Compose, rel string) (compose.Folder,
 	if missing || dir == "" {
 		return compose.Folder{}, false, nil
 	}
-	folders, err := compose.ScanFolders(dir)
+	folder, found := compose.FindFolder(dir, rel)
+	return folder, found, nil
+}
+
+func (h *Handlers) composeRoot(p compose.Compose) (string, error) {
+	dir, _, missing, err := h.composeDir(p)
 	if err != nil {
-		return compose.Folder{}, false, nil
+		return "", err
 	}
-	for _, f := range folders {
-		if f.Rel == rel {
-			return f, true, nil
-		}
+	if missing || dir == "" {
+		return "", errors.New("compose folder is unavailable")
 	}
-	return compose.Folder{}, false, nil
+	return dir, nil
 }
 
 func (h *Handlers) composeDir(p compose.Compose) (string, repositories.Repository, bool, error) {

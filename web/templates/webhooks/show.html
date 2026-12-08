@@ -61,11 +61,15 @@
                                         {{if $row.Missing}}<span class="badge text-bg-warning">Missing</span>{{end}}
                                         {{else if $row.Task.IsImage}}
                                         <code class="text-truncate">{{$row.Task.Image}}</code>
+                                        {{else if $row.Task.IsCompose}}
+                                        <span class="text-nowrap {{$row.Task.StateClass}}">{{$row.Task.StateLabel}}</span> &bull;
+                                        <code class="text-truncate"> {{$row.Task.ComposeFolder}}</code>
+                                        {{if $row.Missing}}<span class="badge text-bg-warning">Compose missing</span>{{end}}
                                         {{end}}
                                     </div>
                                 </div>
                                 <div class="task-actions">
-                                    <button type="button" class="table-row-action-btn task-edit" data-bs-toggle="tooltip" title="" data-bs-original-title="Edit" data-task-id="{{$row.Task.ID}}" data-task-type="{{$row.Task.Type}}" data-commands="{{$row.Task.Commands}}" data-repository-id="{{if $row.Task.RepositoryID}}{{$row.Task.RepositoryID}}{{end}}" data-container="{{$row.Task.Container}}" data-state="{{$row.Task.State}}" data-image="{{$row.Task.Image}}"><i class="ri-edit-line"></i></button>
+                                    <button type="button" class="table-row-action-btn task-edit" data-bs-toggle="tooltip" title="" data-bs-original-title="Edit" data-task-id="{{$row.Task.ID}}" data-task-type="{{$row.Task.Type}}" data-commands="{{$row.Task.Commands}}" data-repository-id="{{if $row.Task.RepositoryID}}{{$row.Task.RepositoryID}}{{end}}" data-container="{{$row.Task.Container}}" data-state="{{$row.Task.State}}" data-image="{{$row.Task.Image}}" data-compose-id="{{if $row.Task.ComposeID}}{{$row.Task.ComposeID}}{{end}}" data-compose-folder="{{$row.Task.ComposeFolder}}"><i class="ri-edit-line"></i></button>
                                     <form method="post" action="/webhooks/{{$.Data.Webhook.ID}}/tasks/{{$row.Task.ID}}/delete" class="d-inline" onsubmit="return confirm('Delete this task?');">
                                         <button type="submit" class="table-row-action-btn text-danger" data-bs-toggle="tooltip" title="" data-bs-original-title="Delete"><i class="ri-delete-bin-line"></i></button>
                                     </form>
@@ -148,7 +152,7 @@
             </div>
         </div>
 
-        <div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-label" aria-hidden="true" data-bs-backdrop="static" data-open="{{if .TaskOpen}}1{{end}}" data-task-id="{{if .TaskForm.ID}}{{.TaskForm.ID}}{{end}}" data-task-type="{{.TaskForm.Type}}" data-container="{{.TaskForm.Container}}" data-repository-id="{{if .TaskForm.RepositoryID}}{{.TaskForm.RepositoryID}}{{end}}" data-image="{{.TaskForm.Image}}" data-base-url="/webhooks/{{.Webhook.ID}}/tasks">
+        <div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-label" aria-hidden="true" data-bs-backdrop="static" data-open="{{if .TaskOpen}}1{{end}}" data-task-id="{{if .TaskForm.ID}}{{.TaskForm.ID}}{{end}}" data-task-type="{{.TaskForm.Type}}" data-container="{{.TaskForm.Container}}" data-repository-id="{{if .TaskForm.RepositoryID}}{{.TaskForm.RepositoryID}}{{end}}" data-image="{{.TaskForm.Image}}" data-compose-id="{{if .TaskForm.ComposeID}}{{.TaskForm.ComposeID}}{{end}}" data-compose-folder="{{.TaskForm.ComposeFolder}}" data-base-url="/webhooks/{{.Webhook.ID}}/tasks">
             <div class="modal-dialog modal-lg modal-fullscreen-md-down modal-dialog-centered modal-dialog-scrollable">
                 <form method="post" action="/webhooks/{{.Webhook.ID}}/tasks" class="modal-content" id="task-form" autocomplete="off">
                     <input type="hidden" name="type" id="task-type" value="{{.TaskForm.Type}}" autocomplete="off">
@@ -235,6 +239,47 @@
                             </datalist>
                             <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.Image}}</div>
                             <p class="form-helper-text"><i class="ri-information-line"></i> Image name with an optional tag. Private images are pulled with the credentials of the matching registry.</p>
+                        </div>
+                        <div class="task-fields" data-type="compose_state">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="task-compose">Compose <span class="text-danger">*</span></label>
+                                    <select class="form-select{{if .TaskErrors.ComposeID}} is-invalid{{end}}" id="task-compose" name="compose_id" required autocomplete="off">
+                                        <option value="">Select a compose</option>
+                                        {{range .Composes}}
+                                        <option value="{{.ID}}"{{if eq $.Data.TaskForm.ComposeID .ID}} selected{{end}}>{{.Name}}</option>
+                                        {{end}}
+                                    </select>
+                                    <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.ComposeID}}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="task-compose-folder">Compose file <span class="text-danger">*</span></label>
+                                    <select class="form-select{{if .TaskErrors.ComposeFolder}} is-invalid{{end}}" id="task-compose-folder" name="compose_folder" required autocomplete="off">
+                                        <option value="">Select a compose file</option>
+                                        {{range $option := .Composes}}
+                                        {{range $option.Folders}}
+                                        <option value="{{.Rel}}" data-compose="{{$option.ID}}">{{.Rel}} · {{.File}}</option>
+                                        {{end}}
+                                        {{end}}
+                                    </select>
+                                    <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.ComposeFolder}}</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="task-compose-state">Action <span class="text-danger">*</span></label>
+                                    <select class="form-select{{if .TaskErrors.State}} is-invalid{{end}}" id="task-compose-state" name="state" required autocomplete="off">
+                                        <option value="">Select an action</option>
+                                        {{range .ComposeStates}}
+                                        <option value="{{.Value}}"{{if eq $.Data.TaskForm.State .Value}} selected{{end}}>{{.Label}}</option>
+                                        {{end}}
+                                    </select>
+                                    <div class="invalid-feedback"><i class="ri-information-line"></i> {{.TaskErrors.State}}</div>
+                                </div>
+                            </div>
+                            {{if not .Composes}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> No compose yet. <a href="/compose" class="link-body-emphasis">Add a compose</a> first.</p>
+                            {{else}}
+                            <p class="form-helper-text"><i class="ri-information-line"></i> Runs the up or down commands configured for the selected compose.</p>
+                            {{end}}
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -426,6 +471,26 @@
                 });
             }
 
+            function filterComposeFolders(selected) {
+                var composeId = $('#task-compose').val();
+                var folderSelect = $('#task-compose-folder');
+                folderSelect.find('option[data-compose]').each(function () {
+                    var match = $(this).attr('data-compose') === composeId;
+                    $(this).prop('hidden', !match).prop('disabled', !match);
+                });
+                var current = selected !== undefined ? selected : folderSelect.val();
+                var valid = folderSelect.find('option[data-compose="' + composeId + '"]').filter(function () {
+                    return $(this).val() === current;
+                }).length > 0;
+                folderSelect.val(valid ? current : '');
+            }
+
+            function setComposeValues(composeId, folder, state) {
+                $('#task-compose').val(composeId || '');
+                filterComposeFolders(folder || '');
+                $('#task-compose-state').val(state || '');
+            }
+
             function setTaskMode(type, id) {
                 var base = $(taskModalEl).attr('data-base-url');
                 $('#task-form').attr('action', id ? base + '/' + encodeURIComponent(id) : base);
@@ -448,6 +513,7 @@
                 $('#task-redeploy-container').val(values.container || '');
                 $('#task-state').val(values.state || '');
                 $('#task-image').val(values.image || '');
+                setComposeValues(values.composeId, values.composeFolder, type === 'compose_state' ? values.state : '');
                 taskModal.show();
             }
 
@@ -466,12 +532,18 @@
                     repositoryId: button.attr('data-repository-id'),
                     container: button.attr('data-container'),
                     state: button.attr('data-state'),
-                    image: button.attr('data-image')
+                    image: button.attr('data-image'),
+                    composeId: button.attr('data-compose-id'),
+                    composeFolder: button.attr('data-compose-folder')
                 });
             });
 
             $('#task-form select').on('change', function () {
                 $(this).removeClass('is-invalid');
+            });
+
+            $('#task-compose').on('change', function () {
+                filterComposeFolders('');
             });
 
             $('#task-image').on('input', function () {
@@ -504,6 +576,11 @@
                 $('#task-container').val(openContainer || '');
                 $('#task-redeploy-container').val(openContainer || '');
                 $('#task-image').val($(taskModalEl).attr('data-image') || '');
+                if (openType === 'compose_state') {
+                    setComposeValues($(taskModalEl).attr('data-compose-id'), $(taskModalEl).attr('data-compose-folder'), $('#task-compose-state').val());
+                } else {
+                    setComposeValues('', '', '');
+                }
                 taskModal.show();
             } else {
                 showFields('commands');

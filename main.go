@@ -70,12 +70,14 @@ func main() {
 	if err := webhookStore.PruneAllRuns(); err != nil {
 		log.Printf("webhook runs: prune: %v", err)
 	}
-	hookRunner := webhooks.NewRunner(webhookStore, repos, git)
+	composeStore := compose.NewStore(db)
+	composeDocker := compose.NewDocker()
+	hookRunner := webhooks.NewRunner(webhookStore, repos, git, composeStore, composeDocker)
 	hookRunner.Start()
 	registryStore := registries.NewStore(db)
 	registryAuth := registries.NewAuthenticator(registryStore)
 	registryAuth.Start()
-	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, compose.NewStore(db), compose.NewDocker(), console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth)
+	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, composeStore, composeDocker, console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 
 	mux := http.NewServeMux()

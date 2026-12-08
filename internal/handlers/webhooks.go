@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"aura/internal/compose"
 	"aura/internal/containers"
 	"aura/internal/repositories"
 	"aura/internal/webhooks"
@@ -42,6 +43,12 @@ type webhookTaskRow struct {
 	Missing        bool
 }
 
+type webhookComposeOption struct {
+	ID      int64
+	Name    string
+	Folders []compose.Folder
+}
+
 type webhooksShowData struct {
 	Webhook       webhooks.Webhook
 	URL           string
@@ -49,6 +56,8 @@ type webhooksShowData struct {
 	Runs          []webhooks.Run
 	Types         []webhooks.TaskType
 	States        []webhooks.StateOption
+	ComposeStates []webhooks.StateOption
+	Composes      []webhookComposeOption
 	Repositories  []repositories.Repository
 	Containers    []containers.Container
 	Images        []string
@@ -293,18 +302,35 @@ func (h *Handlers) validateWebhookTask(t webhooks.Task) map[string]string {
 			}
 		}
 	}
+	if t.IsCompose() {
+		if _, ok := errs["ComposeID"]; !ok {
+			p, err := h.compose.Get(t.ComposeID)
+			if err != nil {
+				errs["ComposeID"] = "Select a valid compose."
+			} else if _, ok := errs["ComposeFolder"]; !ok {
+				if root, rerr := h.composeRoot(p); rerr == nil {
+					if _, found := compose.FindFolder(root, t.ComposeFolder); !found {
+						errs["ComposeFolder"] = "Select a valid compose file."
+					}
+				}
+			}
+		}
+	}
 	return errs
 }
 
 func webhookTaskFromForm(r *http.Request, typ string) webhooks.Task {
 	repoID, _ := strconv.ParseInt(strings.TrimSpace(r.PostFormValue("repository_id")), 10, 64)
+	composeID, _ := strconv.ParseInt(strings.TrimSpace(r.PostFormValue("compose_id")), 10, 64)
 	t := webhooks.Task{
-		Type:         typ,
-		Commands:     r.PostFormValue("commands"),
-		RepositoryID: repoID,
-		Container:    r.PostFormValue("container"),
-		State:        r.PostFormValue("state"),
-		Image:        r.PostFormValue("image"),
+		Type:          typ,
+		ComposeID:     composeID,
+		ComposeFolder: r.PostFormValue("compose_folder"),
+		Commands:      r.PostFormValue("commands"),
+		RepositoryID:  repoID,
+		Container:     r.PostFormValue("container"),
+		State:         r.PostFormValue("state"),
+		Image:         r.PostFormValue("image"),
 	}
 	t.Normalize()
 	return t
@@ -362,6 +388,27 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 		log.Printf("webhook %d: list containers: %v", wh.ID, err)
 		data.DockerError = err.Error()
 	}
+	composeList, err2 := h.compose.List()
+	if err2 != nil {
+		serverError(w, "list compose", err2)
+		return
+	}
+	composeOptions := make([]webhookComposeOption, 0, len(composeList))
+	composeIDs := make(map[int64]bool, len(composeList))
+	for _, p := range composeList {
+		composeIDs[p.ID] = true
+		option := webhookComposeOption{ID: p.ID, Name: p.Name}
+		if root, rerr := h.composeRoot(p); rerr == nil {
+			if folders, serr := compose.ScanFolders(root); serr == nil {
+				for _, f := range folders {
+					if f.IsCompose() {
+						option.Folders = append(option.Folders, f)
+					}
+				}
+			}
+		}
+		composeOptions = append(composeOptions, option)
+	}
 	repoNames := make(map[int64]string, len(repoList))
 	for _, repo := range repoList {
 		repoNames[repo.ID] = repo.Name
@@ -377,6 +424,8 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 		case webhooks.TypePull:
 			name, found := repoNames[t.RepositoryID]
 			row.RepositoryName, row.Missing = name, !found
+		case webhooks.TypeCompose:
+			row.Missing = !composeIDs[t.ComposeID]
 		case webhooks.TypeContainer, webhooks.TypeRedeploy:
 			row.Missing = err == nil && !containerNames[t.Container]
 		}
@@ -390,6 +439,8 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 	data.URL = h.webhookURL(r, wh.Token)
 	data.Types = webhooks.Types()
 	data.States = webhooks.States()
+	data.ComposeStates = webhooks.ComposeStates()
+	data.Composes = composeOptions
 	data.Repositories = repoList
 	data.Containers = containerList
 	if err == nil {

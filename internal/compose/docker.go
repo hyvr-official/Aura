@@ -68,6 +68,22 @@ func (f Folder) File() string {
 	return "Dockerfile"
 }
 
+func FindFolder(root, rel string) (Folder, bool) {
+	if rel == "" || root == "" {
+		return Folder{}, false
+	}
+	folders, err := ScanFolders(root)
+	if err != nil {
+		return Folder{}, false
+	}
+	for _, f := range folders {
+		if f.Rel == rel {
+			return f, true
+		}
+	}
+	return Folder{}, false
+}
+
 func ScanFolders(root string) ([]Folder, error) {
 	info, err := os.Stat(root)
 	if err != nil {
