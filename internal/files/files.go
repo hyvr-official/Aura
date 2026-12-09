@@ -1,9 +1,12 @@
 package files
 
 import (
+	"archive/zip"
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -26,6 +29,7 @@ var (
 	ErrIsRoot      = errors.New("the root folder cannot be changed")
 	ErrNotDir      = errors.New("path is not a folder")
 	ErrNotFile     = errors.New("path is not a regular file")
+	ErrIntoSelf    = errors.New("a folder cannot be copied or moved into itself")
 )
 
 type Entry struct {
@@ -258,6 +262,185 @@ func (m *Manager) Rename(p, name string) (string, error) {
 		return "", ErrExists
 	}
 	return target, os.Rename(p, target)
+}
+
+func (m *Manager) transferTarget(src, destDir string) (string, string, os.FileInfo, error) {
+	src, err := m.Resolve(src)
+	if err != nil {
+		return "", "", nil, err
+	}
+	if m.IsRoot(src) {
+		return "", "", nil, ErrIsRoot
+	}
+	info, err := os.Lstat(src)
+	if err != nil {
+		return "", "", nil, err
+	}
+	destDir, err = m.Resolve(destDir)
+	if err != nil {
+		return "", "", nil, err
+	}
+	destInfo, err := os.Stat(destDir)
+	if err != nil {
+		return "", "", nil, err
+	}
+	if !destInfo.IsDir() {
+		return "", "", nil, ErrNotDir
+	}
+	if info.IsDir() {
+		if destDir == src || strings.HasPrefix(destDir, src+string(filepath.Separator)) {
+			return "", "", nil, ErrIntoSelf
+		}
+	}
+	target := filepath.Join(destDir, filepath.Base(src))
+	if _, err := os.Lstat(target); err == nil {
+		return "", "", nil, ErrExists
+	}
+	return src, target, info, nil
+}
+
+func (m *Manager) Copy(src, destDir string) (string, error) {
+	src, target, _, err := m.transferTarget(src, destDir)
+	if err != nil {
+		return "", err
+	}
+	if err := copyTree(src, target); err != nil {
+		os.RemoveAll(target)
+		return "", err
+	}
+	return target, nil
+}
+
+func (m *Manager) Move(src, destDir string) (string, error) {
+	src, target, _, err := m.transferTarget(src, destDir)
+	if err != nil {
+		return "", err
+	}
+	err = os.Rename(src, target)
+	if err == nil {
+		return target, nil
+	}
+	if !errors.Is(err, syscall.EXDEV) {
+		return "", err
+	}
+	if err := copyTree(src, target); err != nil {
+		os.RemoveAll(target)
+		return "", err
+	}
+	if err := os.RemoveAll(src); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
+func copyTree(src, dst string) error {
+	info, err := os.Lstat(src)
+	if err != nil {
+		return err
+	}
+	switch {
+	case info.Mode()&os.ModeSymlink != 0:
+		link, err := os.Readlink(src)
+		if err != nil {
+			return err
+		}
+		return os.Symlink(link, dst)
+	case info.IsDir():
+		if err := os.Mkdir(dst, info.Mode().Perm()); err != nil {
+			return err
+		}
+		items, err := os.ReadDir(src)
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			if err := copyTree(filepath.Join(src, item.Name()), filepath.Join(dst, item.Name())); err != nil {
+				return err
+			}
+		}
+		return os.Chmod(dst, info.Mode().Perm())
+	case info.Mode().IsRegular():
+		return copyFile(src, dst, info)
+	}
+	return nil
+}
+
+func copyFile(src, dst string, info os.FileInfo) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, info.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Chmod(dst, info.Mode().Perm())
+}
+
+func (m *Manager) Zip(p string, w io.Writer) error {
+	p, info, err := m.Stat(p)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return ErrNotDir
+	}
+	base := filepath.Dir(p)
+	zw := zip.NewWriter(w)
+	walkErr := filepath.WalkDir(p, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		entryInfo, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && !entryInfo.Mode().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(base, path)
+		if err != nil {
+			return err
+		}
+		header, err := zip.FileInfoHeader(entryInfo)
+		if err != nil {
+			return err
+		}
+		header.Name = filepath.ToSlash(rel)
+		if d.IsDir() {
+			header.Name += "/"
+			_, err = zw.CreateHeader(header)
+			return err
+		}
+		header.Method = zip.Deflate
+		writer, err := zw.CreateHeader(header)
+		if err != nil {
+			return err
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = io.Copy(writer, f)
+		return err
+	})
+	closeErr := zw.Close()
+	if walkErr != nil {
+		return walkErr
+	}
+	return closeErr
 }
 
 func (m *Manager) Delete(p string) error {

@@ -63,6 +63,9 @@ type fileErrorResponse struct {
 var fileFlashes = map[string]string{
 	"created":  "Created successfully.",
 	"renamed":  "Renamed successfully.",
+	"copied":   "Copied successfully.",
+	"moved":    "Moved successfully.",
+	"intoself": "A folder cannot be copied or moved into itself.",
 	"deleted":  "Deleted successfully.",
 	"exists":   "A file or folder with that name already exists.",
 	"invalid":  "Invalid name. Names cannot be empty, \".\", \"..\" or contain \"/\".",
@@ -77,6 +80,8 @@ var fileFlashes = map[string]string{
 var fileSuccessFlashes = map[string]bool{
 	"created": true,
 	"renamed": true,
+	"copied":  true,
+	"moved":   true,
 	"deleted": true,
 }
 
@@ -213,6 +218,60 @@ func (h *Handlers) FilesDownload(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
 }
 
+func (h *Handlers) FilesDownloadZip(w http.ResponseWriter, r *http.Request) {
+	p, info, err := h.files.Stat(r.URL.Query().Get("path"))
+	if err == nil && !info.IsDir() {
+		err = files.ErrNotDir
+	}
+	if errors.Is(err, files.ErrOutsideRoot) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		log.Printf("download zip %s: %v", p, err)
+		h.fileRedirect(w, r, filepath.Dir(r.URL.Query().Get("path")), fileErrorStatus(err))
+		return
+	}
+	name := info.Name()
+	if h.files.IsRoot(p) {
+		name = "root"
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name + ".zip"}))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if err := h.files.Zip(p, w); err != nil {
+		log.Printf("zip %s: %v", p, err)
+	}
+}
+
+func (h *Handlers) FilesCopy(w http.ResponseWriter, r *http.Request) {
+	h.fileTransfer(w, r, h.files.Copy, "copy", "copied")
+}
+
+func (h *Handlers) FilesMove(w http.ResponseWriter, r *http.Request) {
+	h.fileTransfer(w, r, h.files.Move, "move", "moved")
+}
+
+func (h *Handlers) fileTransfer(w http.ResponseWriter, r *http.Request, action func(src, dest string) (string, error), verb, status string) {
+	p := r.PostFormValue("path")
+	dest := r.PostFormValue("dest")
+	target, err := action(p, dest)
+	if err != nil {
+		log.Printf("%s %s to %s: %v", verb, p, dest, err)
+		if wantsJSON(r) {
+			writeFileError(w, err)
+			return
+		}
+		h.fileRedirect(w, r, filepath.Dir(p), fileErrorStatus(err))
+		return
+	}
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, fileErrorResponse{OK: true, Path: target})
+		return
+	}
+	h.fileRedirect(w, r, filepath.Dir(p), status)
+}
+
 func (h *Handlers) FilesCreate(w http.ResponseWriter, r *http.Request) {
 	dir := r.PostFormValue("dir")
 	name := r.PostFormValue("name")
@@ -327,7 +386,7 @@ func writeFileError(w http.ResponseWriter, err error) {
 		status = http.StatusNotFound
 	case errors.Is(err, fs.ErrPermission):
 		status = http.StatusForbidden
-	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrNotFile), errors.Is(err, files.ErrNotText):
+	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrNotFile), errors.Is(err, files.ErrNotText), errors.Is(err, files.ErrIntoSelf):
 		status = http.StatusUnprocessableEntity
 	}
 	writeJSON(w, status, fileErrorResponse{OK: false, Error: fileFlashes[fileErrorStatus(err)]})
@@ -345,6 +404,8 @@ func fileErrorStatus(err error) string {
 		return "toolarge"
 	case errors.Is(err, files.ErrIsRoot):
 		return "isroot"
+	case errors.Is(err, files.ErrIntoSelf):
+		return "intoself"
 	case errors.Is(err, files.ErrOutsideRoot), errors.Is(err, fs.ErrNotExist):
 		return "notfound"
 	case errors.Is(err, fs.ErrPermission):
