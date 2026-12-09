@@ -118,7 +118,6 @@
                             <img src="/static/images/aura-icon.svg" alt="" class="aura-logo-icon loading">
                             <p class="setup-loading-title">Checking requirements</p>
                             <p class="setup-loading-text">Installing missing packages can take a few minutes. Keep this page open.</p>
-                            <div class="setup-loading-chips" id="checks-chips"></div>
                         </div>
 
                         <div id="checks-summary"></div>
@@ -205,17 +204,6 @@
                 $('#checks-rerun').prop('disabled', busy).find('i').toggleClass('path-picker-spin', busy);
             }
 
-            function renderChips() {
-                var chips = ['<span class="setup-chip"><i class="ri-shield-check-line"></i> System requirements</span>'];
-                if ($('input[name="docker"]:checked').val() === 'yes') {
-                    chips.push('<span class="setup-chip"><i class="ri-ship-line"></i> Docker</span>');
-                }
-                if ($('input[name="web_server"]:checked').val() === 'yes') {
-                    chips.push('<span class="setup-chip"><i class="ri-global-line"></i> Nginx</span>');
-                }
-                $('#checks-chips').html(chips.join(''));
-            }
-
             function renderSummary() {
                 var failed = $('#checks-results .badge.text-bg-danger').length;
                 var $continue = $('#checks-continue');
@@ -233,7 +221,6 @@
                 if (checksRunning) {
                     return;
                 }
-                renderChips();
                 setChecksBusy(true);
                 $('#checks-summary, #checks-results').empty();
                 $.ajax({ url: '/setup/checks', method: 'POST', cache: false, data: { docker: $('input[name="docker"]:checked').val(), web_server: $('input[name="web_server"]:checked').val() } })
@@ -295,12 +282,12 @@
                 var $confirm = $('#password_confirm');
                 var value = $confirm.val();
                 if (!value) {
-                    $confirm.removeClass('is-invalid is-valid');
+                    $confirm.removeClass('is-invalid');
                     $('#password-confirm-error').removeClass('d-block');
                     return false;
                 }
                 var match = value === $('#password').val();
-                $confirm.toggleClass('is-invalid', !match).toggleClass('is-valid', match);
+                $confirm.toggleClass('is-invalid', !match);
                 $('#password-confirm-error').text('Passwords do not match.').toggleClass('d-block', !match);
                 return match;
             }

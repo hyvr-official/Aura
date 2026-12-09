@@ -25,10 +25,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--bs-border-color);
-    border-radius: var(--bs-border-radius);
+    border-radius: 8px;
     font-size: 1.125rem;
-    background: #131313;
+    background: #ffffff12;
 }
 
 .task-body {
@@ -70,15 +69,14 @@
     text-align: left;
     color: var(--bs-body-color);
     background-color: transparent;
-    border: 1px solid var(--bs-border-color);
     border-radius: var(--bs-border-radius);
     transition: background-color .15s ease-in-out, border-color .15s ease-in-out;
+    border: 1px solid #2c2c2c;
 }
 
 .task-type-option:hover,
 .task-type-option:focus-visible {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: transparent;
+    background-color: #1a1a1a;
     outline: none;
 }
 
