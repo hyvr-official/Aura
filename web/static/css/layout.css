@@ -78,3 +78,27 @@
         flex-grow: 1;
     }
 }
+
+.update-banner {
+    padding: 12px 16px;
+    border-radius: var(--bs-border-radius-lg);
+    background: #131313;
+    color: #fff;
+    border: 1px solid #ffffff12;
+}
+
+.update-banner-icon {
+    font-size: 22px;
+    line-height: 1;
+}
+
+.update-banner-text {
+    font-size: 13px;
+    color: var(--bs-secondary-color);
+}
+
+@media (max-width: 575.98px) {
+    .update-banner .btn {
+        width: 100%;
+    }
+}

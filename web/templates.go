@@ -9,6 +9,7 @@ import (
 
 	"aura/internal/modules"
 	"aura/internal/timezone"
+	"aura/internal/updates"
 )
 
 //go:embed templates
@@ -23,6 +24,7 @@ func Templates(version string) *template.Template {
 		"formatTime":       timezone.Format,
 		"webServerEnabled": modules.WebServerEnabled,
 		"dockerEnabled":    modules.DockerEnabled,
+		"updateAvailable":  updates.Available,
 	})
 	err := fs.WalkDir(templateFS, "templates", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {

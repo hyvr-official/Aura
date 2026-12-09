@@ -8,6 +8,35 @@
         {{with .Data.Flash}}<span hidden data-toast="success" data-toast-icon="ri-checkbox-circle-fill">{{.}}</span>{{end}}
         {{with .Data.Error}}<span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>{{end}}
 
+        <div class="card shadow-sm border-0 mb-4" id="updates">
+            <div class="card-header bg-transparent d-flex align-items-center justify-content-between">
+                <h2 class="h6 py-2 mb-0">Updates</h2>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
+                    <i class="ri-price-tag-3-line fs-4 text-body-secondary"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium">Current version</div>
+                        <div class="feature-text">v{{.Data.Version}} {{with formatTime .Data.CheckedAt "2006-01-02 15:04:05"}} &bull; Last checked {{.}}{{end}}
+                    </div>
+                    {{if and .Data.HasLatest (not .Data.Update)}}<span class="status-pill is-enabled">Up to date</span>{{end}}
+                </li>
+                {{if .Data.Update}}
+                <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
+                    <i class="ri-download-cloud-2-line fs-4 text-body-secondary"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium">Aura v{{.Data.Update}} is available</div>
+                        <div class="feature-text">Downloads the new release, replaces the Aura binary and restarts the service.</div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-1" id="update-install" data-version="{{.Data.Update}}" data-current="{{.Data.Version}}"{{if .Data.Installing}} disabled{{end}}>
+                        <span class="spinner-border spinner-border-sm{{if not .Data.Installing}} d-none{{end}}" id="update-install-spinner" aria-hidden="true"></span>
+                        <span id="update-install-label">{{if .Data.Installing}}Updating{{else}}Update now{{end}}</span>
+                    </button>
+                </li>
+                {{end}}
+            </ul>
+        </div>
+
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header bg-transparent">
                 <h2 class="h6 py-2 mb-0">Date and time</h2>
@@ -110,6 +139,74 @@
                 $('#web-server-enable').prop('disabled', true);
                 $('#web-server-spinner').removeClass('d-none');
                 $('#web-server-label').text('Installing');
+            });
+
+            var $install = $('#update-install');
+            var installSetBusy = function (label) {
+                $install.prop('disabled', true);
+                $('#update-install-spinner').removeClass('d-none');
+                $('#update-install-label').text(label);
+            };
+            var installReset = function () {
+                $install.prop('disabled', false);
+                $('#update-install-spinner').addClass('d-none');
+                $('#update-install-label').text('Update now');
+            };
+            var waitForRestart = function (current) {
+                var deadline = Date.now() + 120000;
+                var poll = function () {
+                    if (Date.now() > deadline) {
+                        showToast('The update is taking longer than expected. Reload the page in a moment', 'warning', 'ri-time-line');
+                        $('#update-install-spinner').addClass('d-none');
+                        $('#update-install-label').text('Restarting');
+                        return;
+                    }
+                    $.ajax({ url: '/settings/updates/status', method: 'GET', cache: false, dataType: 'json' })
+                        .done(function (data) {
+                            if (data && data.version && data.version !== current) {
+                                location.replace('/settings?status=update_installed#updates');
+                                return;
+                            }
+                            setTimeout(poll, 2000);
+                        })
+                        .fail(function (xhr) {
+                            if (xhr.status === 200) {
+                                location.replace('/settings?status=update_installed#updates');
+                                return;
+                            }
+                            setTimeout(poll, 2000);
+                        });
+                };
+                setTimeout(poll, 3000);
+            };
+            $install.on('click', function () {
+                var version = $install.attr('data-version');
+                var current = $install.attr('data-current');
+                if (!confirm('Update Aura to v' + version + '? The service will restart and the panel will be unavailable for a few seconds.')) {
+                    return;
+                }
+                installSetBusy('Updating');
+                $('#update-check').prop('disabled', true);
+                $.ajax({ url: '/settings/updates/install', method: 'POST', cache: false, dataType: 'json' })
+                    .done(function (data) {
+                        if (!data || !data.ok) {
+                            location.reload();
+                            return;
+                        }
+                        installSetBusy('Restarting');
+                        showToast('Aura v' + data.version + ' installed. Restarting the service', 'success', 'ri-checkbox-circle-fill');
+                        waitForRestart(current);
+                    })
+                    .fail(function (xhr) {
+                        if (xhr.status === 200) {
+                            location.reload();
+                            return;
+                        }
+                        var message = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Could not install the update. Check the server logs';
+                        showToast(message, 'danger', 'ri-error-warning-fill');
+                        installReset();
+                        $('#update-check').prop('disabled', false);
+                    });
             });
 
             var $btn = $('#run-checks');

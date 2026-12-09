@@ -17,11 +17,12 @@ import (
 	"aura/internal/repositories"
 	"aura/internal/timezone"
 	"aura/internal/tlsconfig"
+	"aura/internal/updates"
 	"aura/internal/webhooks"
 	"aura/web"
 )
 
-var version = "1.0.5a"
+var version = "1.0.3a"
 
 func main() {
 	cfg, err := config.Load()
@@ -80,6 +81,8 @@ func main() {
 	registryStore := registries.NewStore(db)
 	registryAuth := registries.NewAuthenticator(registryStore)
 	registryAuth.Start()
+	updates.Init(version)
+	updates.Start()
 	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, composeStore, composeDocker, console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth, moduleStore)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 	webServer := func(fn http.HandlerFunc) http.Handler {
@@ -251,6 +254,9 @@ func main() {
 	mux.Handle("POST /settings", protected(h.SettingsSave))
 	mux.Handle("POST /settings/web-server", protected(h.SettingsEnableWebServer))
 	mux.Handle("POST /settings/docker", protected(h.SettingsEnableDocker))
+	mux.Handle("POST /settings/updates/check", protected(h.SettingsCheckUpdates))
+	mux.Handle("POST /settings/updates/install", protected(h.SettingsInstallUpdate))
+	mux.Handle("GET /settings/updates/status", protected(h.SettingsUpdateStatus))
 
 	hooks := http.NewServeMux()
 	hooks.HandleFunc("POST /hooks/{token}", h.WebhookReceive)

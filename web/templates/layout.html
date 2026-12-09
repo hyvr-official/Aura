@@ -94,6 +94,18 @@
             </div>
         </aside>
         <div class="app-content flex-grow-1">
+            {{if eq .Active "dashboard"}}{{with updateAvailable}}
+            <div class="container pt-4">
+                <div class="update-banner d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                    <i class="ri-download-cloud-2-line update-banner-icon"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium">Aura v{{.}} is available</div>
+                        <div class="update-banner-text">You are running v{{version}}. Open settings to review and install the update.</div>
+                    </div>
+                    <a href="/settings#updates" class="btn btn-primary btn-sm">View update</a>
+                </div>
+            </div>
+            {{end}}{{end}}
 {{end}}
 
 {{define "footer"}}
