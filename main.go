@@ -22,7 +22,7 @@ import (
 	"aura/web"
 )
 
-var version = "1.0.3a"
+var version = "1.0.5a"
 
 func main() {
 	cfg, err := config.Load()
