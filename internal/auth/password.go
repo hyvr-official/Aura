@@ -58,6 +58,16 @@ func (p *PasswordStore) SetInitial(password string) (bool, error) {
 	return n == 1, nil
 }
 
+func (p *PasswordStore) Reset(password string) error {
+	encoded, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+
+	_, err = p.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, passwordKey, encoded)
+	return err
+}
+
 func (p *PasswordStore) Verify(password string) bool {
 	var encoded string
 	err := p.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, passwordKey).Scan(&encoded)

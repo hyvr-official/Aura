@@ -59,6 +59,11 @@ func (s *SessionStore) Valid(token string) bool {
 	return true
 }
 
+func (s *SessionStore) DestroyAll() error {
+	_, err := s.db.Exec(`DELETE FROM sessions`)
+	return err
+}
+
 func (s *SessionStore) Destroy(token string) {
 	if _, err := s.db.Exec(`DELETE FROM sessions WHERE token = ?`, token); err != nil {
 		log.Printf("sessions destroy: %v", err)

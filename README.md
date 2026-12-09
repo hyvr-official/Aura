@@ -74,6 +74,16 @@ journalctl -u aura -f      # Follow the logs
 systemctl restart aura     # Restart Aura
 ```
 
+### Reset the password
+
+If you forget your admin password, run this command on the server to set a new one:
+
+```bash
+sudo /opt/aura/aura reset-password
+```
+
+It asks for the new password twice and signs out all active sessions. You don't need to restart Aura afterwards. Log in again with the new password.
+
 ### Update
 
 Aura checks for new releases in the background and shows an indicator when an update is available. To update Aura, use the update option on the **Settings** page.

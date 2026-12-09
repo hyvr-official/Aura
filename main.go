@@ -1,11 +1,14 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"aura/internal/auth"
 	"aura/internal/backups"
+	"aura/internal/cli"
 	"aura/internal/compose"
 	"aura/internal/config"
 	"aura/internal/console"
@@ -28,6 +31,14 @@ func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
+	}
+
+	if len(os.Args) > 1 {
+		if err := cli.Run(cfg, os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	db, err := database.Open(cfg.DBPath)
