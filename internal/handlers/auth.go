@@ -61,6 +61,20 @@ func (h *Handlers) SetupChecks(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Setup is already complete", http.StatusForbidden)
 		return
 	}
+	if choice := r.PostFormValue("docker"); choice == "yes" || choice == "no" {
+		if err := h.modules.SetDocker(choice == "yes"); err != nil {
+			log.Printf("save docker choice: %v", err)
+			http.Error(w, "Could not save Docker choice", http.StatusInternalServerError)
+			return
+		}
+	}
+	if choice := r.PostFormValue("web_server"); choice == "yes" || choice == "no" {
+		if err := h.modules.SetWebServer(choice == "yes"); err != nil {
+			log.Printf("save web server choice: %v", err)
+			http.Error(w, "Could not save web server choice", http.StatusInternalServerError)
+			return
+		}
+	}
 	h.renderChecks(w)
 }
 

@@ -12,17 +12,6 @@
                 <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-more-2-line"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="/backups/{{.Backup.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
-                    {{if not .Backup.IsManual}}
-                    <li>
-                        <form method="post" action="/backups/{{.Backup.ID}}/status"{{if .Backup.IsActive}} onsubmit="return confirm('Disable this backup? It will be skipped by the scheduled run.');"{{end}}>
-                            {{if .Backup.IsActive}}
-                            <button type="submit" class="dropdown-item dropdown-item-warning"><i class="ri-pause-circle-line me-2"></i>Disable</button>
-                            {{else}}
-                            <button type="submit" class="dropdown-item dropdown-item-success"><i class="ri-play-circle-line me-2"></i>Activate</button>
-                            {{end}}
-                        </form>
-                    </li>
-                    {{end}}
                     <li id="backup-run-action" data-running="{{.Running}}">
                         <form method="post" action="/backups/{{.Backup.ID}}/run">
                             {{if .Running}}
@@ -34,6 +23,20 @@
                             {{end}}
                         </form>
                     </li>
+                    {{if not .Backup.IsManual}}
+                    <li>
+                        <form method="post" action="/backups/{{.Backup.ID}}/status">
+                            <input type="hidden" name="from" value="show" autocomplete="off">
+                            {{if .Backup.Active}}
+                            <input type="hidden" name="active" value="0" autocomplete="off">
+                            <button type="submit" class="dropdown-item"><i class="ri-pause-circle-line me-2"></i>Deactivate</button>
+                            {{else}}
+                            <input type="hidden" name="active" value="1" autocomplete="off">
+                            <button type="submit" class="dropdown-item"><i class="ri-play-circle-line me-2"></i>Activate</button>
+                            {{end}}
+                        </form>
+                    </li>
+                    {{end}}
                 </ul>
             </div>
         </div>
@@ -48,16 +51,14 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-3">Paths</dt>
                     <dd class="col-sm-9">{{range .Backup.Paths}}<code class="d-block text-break">{{.}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</dd>
-                    <dt class="col-sm-3">Frequency</dt>
-                    <dd class="col-sm-9">{{.Backup.FrequencyLabel}}</dd>
+                    <dt class="col-sm-3">Schedule</dt>
+                    <dd class="col-sm-9">{{.Backup.ScheduleLabel}}</dd>
                     {{if not .Backup.IsManual}}
                     <dt class="col-sm-3">Status</dt>
-                    <dd class="col-sm-9"><span class="badge {{if .Backup.IsActive}}text-bg-success{{else}}text-bg-secondary{{end}}">{{.Backup.StatusLabel}}</span></dd>
+                    <dd class="col-sm-9"><span class="badge {{.Backup.StatusBadge}}">{{.Backup.StatusLabel}}</span></dd>
                     {{end}}
-                    <dt class="col-sm-3">Source</dt>
+                    <dt class="col-sm-3">Storage</dt>
                     <dd class="col-sm-9">{{.Backup.SourceLabel}}</dd>
-                    <dt class="col-sm-3">Source folder</dt>
-                    <dd class="col-sm-9">{{with .Backup.SourceFolder}}<code>{{.}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</dd>
                     <dt class="col-sm-3">Limit backups count</dt>
                     <dd class="col-sm-9">{{if .Backup.LimitEnabled}}Keep latest {{.Backup.LimitCount}}{{else}}<span class="text-body-secondary">Disabled</span>{{end}}</dd>
                     {{if .Backup.IsAWSS3}}
@@ -65,6 +66,8 @@
                     <dd class="col-sm-9">{{.Backup.S3Region}}</dd>
                     <dt class="col-sm-3">S3 bucket</dt>
                     <dd class="col-sm-9"><code>{{.Backup.S3Bucket}}</code></dd>
+                    <dt class="col-sm-3">Sub-folder</dt>
+                    <dd class="col-sm-9">{{with .Backup.SourceFolder}}<code>{{.}}</code>{{else}}<span class="text-body-secondary">—</span>{{end}}</dd>
                     <dt class="col-sm-3">S3 storage class</dt>
                     <dd class="col-sm-9">{{.Backup.StorageClassLabel}}</dd>
                     {{end}}

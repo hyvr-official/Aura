@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"aura/internal/modules"
 )
 
 const (
@@ -122,6 +124,9 @@ func (a *Authenticator) refresh(ecrOnly bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
+	if !modules.DockerEnabled() {
+		return
+	}
 	list, err := a.store.List()
 	if err != nil {
 		log.Printf("list registries: %v", err)

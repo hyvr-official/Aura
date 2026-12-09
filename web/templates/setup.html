@@ -22,46 +22,147 @@
     <link href="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.css" rel="stylesheet">
 
     <link href="/static/css/main.css" rel="stylesheet">
+    <link href="/static/css/setup.css" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary">
     <main class="d-flex align-items-center justify-content-center min-dvh-100 p-3">
-        <div class="card shadow-sm border-0" style="width: 100%; max-width: 560px;">
-            <div class="card-body p-4">
-                <h1 class="h3 text-center mb-2"><img src="/static/images/aura-logo.svg" alt="Aura" class="aura-logo aura-logo-lg"></h1>
+        <div class="setup-wrap">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4 p-sm-5">
+                    <h1 class="h3 text-center mb-2"><img src="/static/images/aura-logo.svg" alt="Aura" class="aura-logo aura-logo-lg"></h1>
+                    <p class="setup-subtitle text-center mb-4">Let's get your server ready</p>
 
-                <div id="step-checks"{{if .Error}} class="d-none"{{end}}>
-                    <p class="text-body-secondary text-center mb-4">Step 1 of 2 · Checking system requirements</p>
+                    <ol class="setup-stepper" id="setup-stepper" data-start="{{if .Error}}4{{else}}1{{end}}">
+                        <li class="setup-stepper-item{{if .Error}} is-done{{else}} is-active{{end}}" data-step="1">
+                            <span class="setup-stepper-dot"><span>1</span><i class="ri-check-line"></i></span>
+                            <span class="setup-stepper-label">Docker</span>
+                        </li>
+                        <li class="setup-stepper-item{{if .Error}} is-done{{end}}" data-step="2">
+                            <span class="setup-stepper-dot"><span>2</span><i class="ri-check-line"></i></span>
+                            <span class="setup-stepper-label">Web server</span>
+                        </li>
+                        <li class="setup-stepper-item{{if .Error}} is-done{{end}}" data-step="3">
+                            <span class="setup-stepper-dot"><span>3</span><i class="ri-check-line"></i></span>
+                            <span class="setup-stepper-label">Checks</span>
+                        </li>
+                        <li class="setup-stepper-item{{if .Error}} is-active{{end}}" data-step="4">
+                            <span class="setup-stepper-dot"><span>4</span><i class="ri-check-line"></i></span>
+                            <span class="setup-stepper-label">Password</span>
+                        </li>
+                    </ol>
 
-                    <div class="text-center py-4" id="checks-loading">
-                        <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
-                        <p class="text-body-secondary small mb-0">Checking requirements and installing missing packages. This may take a few minutes</p>
-                    </div>
-                    <div id="checks-results" class="mb-3"></div>
+                    <div class="setup-step{{if .Error}} d-none{{end}}" id="step-1" data-step="1">
+                        <h2 class="setup-step-title">Install Docker?</h2>
+                        <p class="setup-step-text">Docker powers the Compose, Containers, Volumes, Images and Registries modules.</p>
 
-                    <div class="d-flex flex-column flex-sm-row gap-2 d-none" id="checks-actions">
-                        <button type="button" class="btn btn-outline-secondary flex-fill" id="checks-rerun">Run again</button>
-                        <button type="button" class="btn btn-primary flex-fill" id="checks-continue">Continue</button>
-                    </div>
-                </div>
-
-                <div id="step-password"{{if not .Error}} class="d-none"{{end}}>
-                    <p class="text-body-secondary text-center mb-4">Step 2 of 2 · Set an admin password to get started</p>
-
-                    {{with .Error}}<span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>{{end}}
-
-                    <form method="post" action="/setup" autocomplete="off">
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input type="text" class="form-control" id="password" name="password" autocomplete="off" required{{if .Error}} autofocus{{end}}>
+                        <div class="setup-options" role="radiogroup" aria-label="Docker">
+                            <label class="setup-option">
+                                <input type="radio" name="docker" value="yes" autocomplete="off" checked>
+                                <span class="setup-option-icon"><i class="ri-ship-line"></i></span>
+                                <span class="setup-option-body">
+                                    <span class="setup-option-title">Install Docker</span>
+                                    <span class="setup-option-text">Docker Engine and Docker Compose, installed and started for you.</span>
+                                </span>
+                                <span class="setup-option-check"><i class="ri-check-line"></i></span>
+                            </label>
+                            <label class="setup-option">
+                                <input type="radio" name="docker" value="no" autocomplete="off">
+                                <span class="setup-option-icon"><i class="ri-skip-forward-line"></i></span>
+                                <span class="setup-option-body">
+                                    <span class="setup-option-title">Skip for now</span>
+                                    <span class="setup-option-text">Docker modules stay hidden. You can enable them later in Settings.</span>
+                                </span>
+                                <span class="setup-option-check"><i class="ri-check-line"></i></span>
+                            </label>
                         </div>
-                        <div class="mb-3">
-                            <label for="password_confirm" class="form-label">Confirm password</label>
-                            <input type="text" class="form-control" id="password_confirm" name="password_confirm" autocomplete="off" required>
+
+                        <button type="button" class="btn btn-primary w-100 py-2" data-next>Continue <i class="ri-arrow-right-line ms-1"></i></button>
+                    </div>
+
+                    <div class="setup-step d-none" id="step-2" data-step="2">
+                        <h2 class="setup-step-title">Install a web server?</h2>
+                        <p class="setup-step-text">Nginx lets you host sites, reverse proxy to your containers and get free SSL certificates.</p>
+
+                        <div class="setup-options" role="radiogroup" aria-label="Web server">
+                            <label class="setup-option">
+                                <input type="radio" name="web_server" value="yes" autocomplete="off" checked>
+                                <span class="setup-option-icon"><i class="ri-global-line"></i></span>
+                                <span class="setup-option-body">
+                                    <span class="setup-option-title">Install Nginx</span>
+                                    <span class="setup-option-text">Nginx and Certbot for sites, reverse proxies and free SSL.</span>
+                                </span>
+                                <span class="setup-option-check"><i class="ri-check-line"></i></span>
+                            </label>
+                            <label class="setup-option">
+                                <input type="radio" name="web_server" value="no" autocomplete="off">
+                                <span class="setup-option-icon"><i class="ri-skip-forward-line"></i></span>
+                                <span class="setup-option-body">
+                                    <span class="setup-option-title">Skip for now</span>
+                                    <span class="setup-option-text">Web server modules stay hidden. You can enable them later in Settings.</span>
+                                </span>
+                                <span class="setup-option-check"><i class="ri-check-line"></i></span>
+                            </label>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100 py-2">Save password</button>
-                    </form>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary py-2 px-3" data-back><i class="ri-arrow-left-line"></i> Back</button>
+                            <button type="button" class="btn btn-primary flex-fill py-2" data-next>Run checks <i class="ri-arrow-right-line ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="setup-step d-none" id="step-3" data-step="3">
+                        <h2 class="setup-step-title">System checks</h2>
+                        <p class="setup-step-text">Aura checks your server and installs anything that is missing.</p>
+
+                        <div class="setup-loading d-none" id="checks-loading">
+                            <img src="/static/images/aura-icon.svg" alt="" class="aura-logo-icon loading">
+                            <p class="setup-loading-title">Checking requirements</p>
+                            <p class="setup-loading-text">Installing missing packages can take a few minutes. Keep this page open.</p>
+                            <div class="setup-loading-chips" id="checks-chips"></div>
+                        </div>
+
+                        <div id="checks-summary"></div>
+                        <div class="setup-checks" id="checks-results"></div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary py-2 px-3" id="checks-back" data-back><i class="ri-arrow-left-line"></i> Back</button>
+                            <button type="button" class="btn btn-outline-secondary py-2 px-3" id="checks-rerun"><i class="ri-refresh-line"></i> Run again</button>
+                            <button type="button" class="btn btn-primary flex-fill py-2" id="checks-continue" data-next>Continue <i class="ri-arrow-right-line ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="setup-step{{if not .Error}} d-none{{end}}" id="step-4" data-step="4">
+                        <h2 class="setup-step-title">Create an admin password</h2>
+                        <p class="setup-step-text">You will use this password to sign in to Aura.</p>
+
+                        {{with .Error}}<span hidden data-toast="danger" data-toast-icon="ri-error-warning-fill">{{.}}</span>{{end}}
+
+                        <form method="post" action="/setup" autocomplete="off" id="password-form" novalidate>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required{{if .Error}} autofocus{{end}}>
+                                    <button type="button" class="btn btn-outline-secondary setup-password-toggle" data-toggle-password="password" aria-label="Show password"><i class="ri-eye-line"></i></button>
+                                </div>
+                                <div class="invalid-feedback" id="password-error">Password is required.</div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="password_confirm" class="form-label">Confirm password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="password_confirm" name="password_confirm" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary setup-password-toggle" data-toggle-password="password_confirm" aria-label="Show password"><i class="ri-eye-line"></i></button>
+                                </div>
+                                <div class="invalid-feedback" id="password-confirm-error">Passwords do not match.</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary py-2 px-3" data-back><i class="ri-arrow-left-line"></i> Back</button>
+                                <button type="submit" class="btn btn-primary flex-fill py-2" id="password-submit"><i class="ri-check-line me-1"></i> Finish setup</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
+            <p class="setup-footer mt-3 mb-0 text-center opacity-50">v{{version}} &bull; Made with love by <a class="text-white" href="https://hyvr.dev" target="_blank">Hyvr</a></p>
         </div>
     </main>
 
@@ -71,44 +172,171 @@
     <script src="/static/js/toast.js"></script>
     <script>
         $(function () {
+            var current = Number($('#setup-stepper').data('start'));
+            var checksRunning = false;
+            var checksRan = false;
+
+            function goTo(step) {
+                current = step;
+                $('.setup-step').addClass('d-none');
+                var $step = $('#step-' + step).removeClass('d-none');
+                $step.css('animation', 'none');
+                $step[0].offsetHeight;
+                $step.css('animation', '');
+
+                $('#setup-stepper .setup-stepper-item').each(function () {
+                    var n = Number($(this).data('step'));
+                    $(this).toggleClass('is-done', n < step).toggleClass('is-active', n === step);
+                });
+
+                if (step === 3 && !checksRan) {
+                    runChecks();
+                } else if (step === 4) {
+                    $('#password').trigger('focus');
+                } else {
+                    $step.find('input:checked').trigger('focus');
+                }
+            }
+
+            function setChecksBusy(busy) {
+                checksRunning = busy;
+                $('#checks-loading').toggleClass('d-none', !busy);
+                $('#checks-back, #checks-continue').prop('disabled', busy);
+                $('#checks-rerun').prop('disabled', busy).find('i').toggleClass('path-picker-spin', busy);
+            }
+
+            function renderChips() {
+                var chips = ['<span class="setup-chip"><i class="ri-shield-check-line"></i> System requirements</span>'];
+                if ($('input[name="docker"]:checked').val() === 'yes') {
+                    chips.push('<span class="setup-chip"><i class="ri-ship-line"></i> Docker</span>');
+                }
+                if ($('input[name="web_server"]:checked').val() === 'yes') {
+                    chips.push('<span class="setup-chip"><i class="ri-global-line"></i> Nginx</span>');
+                }
+                $('#checks-chips').html(chips.join(''));
+            }
+
+            function renderSummary() {
+                var failed = $('#checks-results .badge.text-bg-danger').length;
+                var $continue = $('#checks-continue');
+                if (failed) {
+                    var label = failed === 1 ? '1 check failed.' : failed + ' checks failed.';
+                    $('#checks-summary').html('<div class="setup-summary is-warning"><i class="ri-alert-fill"></i><span>' + label + ' Aura may not work fully until it is fixed. You can run the checks again later from Settings.</span></div>');
+                    $continue.html('Continue anyway <i class="ri-arrow-right-line ms-1"></i>');
+                } else {
+                    $('#checks-summary').html('<div class="setup-summary is-success"><i class="ri-checkbox-circle-fill"></i><span>All checks passed. Your server is ready.</span></div>');
+                    $continue.html('Continue <i class="ri-arrow-right-line ms-1"></i>');
+                }
+            }
+
             function runChecks() {
-                $('#checks-loading').removeClass('d-none');
-                $('#checks-actions').addClass('d-none');
-                $('#checks-results').empty();
-                $.ajax({ url: '/setup/checks', method: 'POST', cache: false })
+                if (checksRunning) {
+                    return;
+                }
+                renderChips();
+                setChecksBusy(true);
+                $('#checks-summary, #checks-results').empty();
+                $.ajax({ url: '/setup/checks', method: 'POST', cache: false, data: { docker: $('input[name="docker"]:checked').val(), web_server: $('input[name="web_server"]:checked').val() } })
                     .done(function (html, status, xhr) {
                         if (!xhr.getResponseHeader('X-Checks-Results')) {
                             location.href = '/login';
                             return;
                         }
+                        checksRan = true;
                         $('#checks-results').html(html);
-                        if ($('#checks-results [data-failed="1"]').length) {
-                            showToast('Some checks failed. Aura may not work fully until they are fixed.', 'warning', 'ri-alert-fill');
-                        }
+                        renderSummary();
                     })
                     .fail(function (xhr) {
                         if (xhr.status === 403) {
                             location.href = '/login';
                             return;
                         }
+                        $('#checks-summary').html('<div class="setup-summary is-warning"><i class="ri-error-warning-fill"></i><span>Could not run the checks. Check the server logs and try again.</span></div>');
                         showToast('Could not run checks. Check the server logs.', 'danger', 'ri-error-warning-fill');
                     })
                     .always(function () {
-                        $('#checks-loading').addClass('d-none');
-                        $('#checks-actions').removeClass('d-none');
+                        setChecksBusy(false);
                     });
             }
 
-            $('#checks-rerun').on('click', runChecks);
-            $('#checks-continue').on('click', function () {
-                $('#step-checks').addClass('d-none');
-                $('#step-password').removeClass('d-none');
-                $('#password').trigger('focus');
+            $('[data-next]').on('click', function () {
+                if (current === 2) {
+                    checksRan = false;
+                }
+                goTo(current + 1);
             });
 
-            if (!$('#step-checks').hasClass('d-none')) {
-                runChecks();
+            $('[data-back]').on('click', function () {
+                if (current === 4 && !checksRan) {
+                    goTo(1);
+                    return;
+                }
+                goTo(current - 1);
+            });
+
+            $('#checks-rerun').on('click', runChecks);
+
+            $('.setup-options input').on('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    $(this).closest('.setup-step').find('[data-next]').trigger('click');
+                }
+            });
+
+            $('[data-toggle-password]').on('click', function () {
+                var $input = $('#' + $(this).data('toggle-password'));
+                var show = $input.attr('type') === 'password';
+                $input.attr('type', show ? 'text' : 'password');
+                $(this).attr('aria-label', show ? 'Hide password' : 'Show password')
+                    .find('i').toggleClass('ri-eye-line', !show).toggleClass('ri-eye-off-line', show);
+            });
+
+            function validateConfirm() {
+                var $confirm = $('#password_confirm');
+                var value = $confirm.val();
+                if (!value) {
+                    $confirm.removeClass('is-invalid is-valid');
+                    $('#password-confirm-error').removeClass('d-block');
+                    return false;
+                }
+                var match = value === $('#password').val();
+                $confirm.toggleClass('is-invalid', !match).toggleClass('is-valid', match);
+                $('#password-confirm-error').text('Passwords do not match.').toggleClass('d-block', !match);
+                return match;
             }
+
+            $('#password').on('input', function () {
+                if ($(this).val()) {
+                    $(this).removeClass('is-invalid');
+                    $('#password-error').removeClass('d-block');
+                }
+                validateConfirm();
+            });
+
+            $('#password_confirm').on('input', validateConfirm);
+
+            $('#password-form').on('submit', function (e) {
+                var $password = $('#password');
+                var $confirm = $('#password_confirm');
+                if (!$password.val()) {
+                    e.preventDefault();
+                    $password.addClass('is-invalid').trigger('focus');
+                    $('#password-error').addClass('d-block');
+                    return;
+                }
+                if (!$confirm.val()) {
+                    e.preventDefault();
+                    $confirm.addClass('is-invalid').trigger('focus');
+                    $('#password-confirm-error').text('Please confirm your password.').addClass('d-block');
+                    return;
+                }
+                if (!validateConfirm()) {
+                    e.preventDefault();
+                    $confirm.trigger('focus');
+                    return;
+                }
+                $('#password-submit').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Finishing setup');
+            });
         });
     </script>
 </body>

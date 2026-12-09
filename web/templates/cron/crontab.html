@@ -33,7 +33,7 @@
                         <div class="crontab-editor{{if .Error}} is-invalid{{end}}">
                             <textarea id="crontab-content" name="content" autocomplete="off">{{.Content}}</textarea>
                         </div>
-                        <p class="form-helper-text mt-2"><i class="ri-information-line"></i> One job per line: <code>minute hour day-of-month month day-of-week command</code>. Lines ending in <code># aura-cron:&lt;id&gt;</code> are managed by Aura and the <code># aura-backup</code> line is recreated by Aura backups. The file is checked by <code>crontab</code> before it is installed.</p>
+                        <p class="form-helper-text mt-2"><i class="ri-information-line"></i> One job per line: <code>minute hour day-of-month month day-of-week command</code>. Lines ending in <code># aura-cron:&lt;id&gt;</code> are managed by Aura. The file is checked by <code>crontab</code> before it is installed.</p>
                     </div>
                 </form>
             </div>

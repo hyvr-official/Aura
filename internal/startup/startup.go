@@ -10,8 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"aura/internal/backups"
-	"aura/internal/timezone"
+	"aura/internal/modules"
 	"aura/internal/webserver"
 )
 
@@ -40,14 +39,31 @@ func (r Report) Failed() bool {
 	return false
 }
 
-var requirements = []requirement{
+var baseRequirements = []requirement{
 	{pkgs: []string{"cron"}, commands: []string{"crontab"}},
 	{pkgs: []string{"p7zip-full"}, commands: []string{"7z", "7zz", "7za"}},
-	{pkgs: []string{"nginx"}, commands: []string{"nginx"}},
-	{pkgs: []string{"certbot", "python3-certbot-nginx"}, commands: []string{"certbot"}},
 	{pkgs: []string{"git"}, commands: []string{"git"}},
 	{pkgs: []string{"openssh-client"}, commands: []string{"ssh-keygen"}},
+}
+
+var dockerRequirements = []requirement{
 	{pkgs: []string{"docker.io", "docker-compose-v2"}, commands: []string{"docker"}},
+}
+
+var webServerRequirements = []requirement{
+	{pkgs: []string{"nginx"}, commands: []string{"nginx"}},
+	{pkgs: []string{"certbot", "python3-certbot-nginx"}, commands: []string{"certbot"}},
+}
+
+func currentRequirements() []requirement {
+	list := append([]requirement{}, baseRequirements...)
+	if modules.DockerEnabled() {
+		list = append(list, dockerRequirements...)
+	}
+	if modules.WebServerEnabled() {
+		list = append(list, webServerRequirements...)
+	}
+	return list
 }
 
 var (
@@ -68,6 +84,7 @@ func Run() Report {
 
 	log.Printf("startup: checking requirements")
 
+	requirements := currentRequirements()
 	checks := make([]Check, len(requirements))
 	var missing []string
 	var missingIdx []int
@@ -103,32 +120,24 @@ func Run() Report {
 		}
 	}
 
-	if err := backups.EnsureCron(); err != nil {
-		log.Printf("startup: backup cron: %v", err)
-		checks = append(checks, Check{Name: "Backup cron", Message: err.Error()})
-	} else {
-		zone := timezone.Name()
-		if zone == "" {
-			zone = timezone.ServerName()
+	if modules.WebServerEnabled() {
+		if err := webserver.EnsureRunning(); err != nil {
+			log.Printf("startup: nginx: %v", err)
+			checks = append(checks, Check{Name: "Nginx service", Message: err.Error()})
+		} else {
+			log.Printf("startup: nginx is running")
+			checks = append(checks, Check{Name: "Nginx service", OK: true, Message: "Running"})
 		}
-		log.Printf("startup: backup cron is set (daily at 00:00 %s)", zone)
-		checks = append(checks, Check{Name: "Backup cron", OK: true, Message: "Set (daily at 00:00 " + zone + ")"})
 	}
 
-	if err := webserver.EnsureRunning(); err != nil {
-		log.Printf("startup: nginx: %v", err)
-		checks = append(checks, Check{Name: "Nginx service", Message: err.Error()})
-	} else {
-		log.Printf("startup: nginx is running")
-		checks = append(checks, Check{Name: "Nginx service", OK: true, Message: "Running"})
-	}
-
-	if err := ensureDockerRunning(); err != nil {
-		log.Printf("startup: docker: %v", err)
-		checks = append(checks, Check{Name: "Docker service", Message: err.Error()})
-	} else {
-		log.Printf("startup: docker is running")
-		checks = append(checks, Check{Name: "Docker service", OK: true, Message: "Running"})
+	if modules.DockerEnabled() {
+		if err := ensureDockerRunning(); err != nil {
+			log.Printf("startup: docker: %v", err)
+			checks = append(checks, Check{Name: "Docker service", Message: err.Error()})
+		} else {
+			log.Printf("startup: docker is running")
+			checks = append(checks, Check{Name: "Docker service", OK: true, Message: "Running"})
+		}
 	}
 
 	report := Report{Checks: checks, RanAt: time.Now()}

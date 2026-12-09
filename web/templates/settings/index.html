@@ -1,4 +1,5 @@
 {{template "header" .}}
+    <link href="/static/css/settings/index.css" rel="stylesheet">
     <main class="container py-4">
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
             <h1 class="h5 mb-0">Settings</h1>
@@ -12,7 +13,7 @@
                 <h2 class="h6 py-2 mb-0">Date and time</h2>
             </div>
             <div class="card-body">
-                <form method="post" action="/settings" autocomplete="off">
+                <form method="post" action="/settings" autocomplete="off" id="settings-form">
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-md-4">
                             <label class="form-label" for="timezone">Timezone</label>
@@ -35,14 +36,56 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">Save date & time</button>
+                <button type="submit" form="settings-form" class="btn btn-primary d-block ms-auto">Save date & time</button>
             </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-transparent">
+                <h2 class="h6 py-2 mb-0">Features</h2>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
+                    <i class="ri-box-3-line fs-4 text-body-secondary"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium">Docker</div>
+                        <div class="feature-text">{{if .Data.Docker}}Docker and Docker Compose are installed{{else}}Installs Docker and Docker Compose for the Compose, Containers, Volumes, Images and Registries modules. This can take a few minutes{{end}}</div>
+                    </div>
+                    {{if .Data.Docker}}
+                    <span class="status-pill is-enabled">Enabled</span>
+                    {{else}}
+                    <form method="post" action="/settings/docker" autocomplete="off" id="docker-form">
+                        <button type="submit" class="btn btn-primary btn-sm d-flex align-items-center gap-1" id="docker-enable">
+                            <span class="spinner-border spinner-border-sm d-none" id="docker-spinner" aria-hidden="true"></span>
+                            <span id="docker-label">Enable Docker</span>
+                        </button>
+                    </form>
+                    {{end}}
+                </li>
+                <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
+                    <i class="ri-global-line fs-4 text-body-secondary"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium">Web server</div>
+                        <div class="feature-text" id="web-server-text">{{if .Data.WebServer}}Nginx and Certbot are installed{{else}}Installs Nginx and Certbot. This can take a few minutes{{end}}</div>
+                    </div>
+                    {{if .Data.WebServer}}
+                    <span class="status-pill is-enabled">Enabled</span>
+                    {{else}}
+                    <form method="post" action="/settings/web-server" autocomplete="off" id="web-server-form">
+                        <button type="submit" class="btn btn-primary btn-sm d-flex align-items-center gap-1" id="web-server-enable">
+                            <span class="spinner-border spinner-border-sm d-none" id="web-server-spinner" aria-hidden="true"></span>
+                            <span id="web-server-label">Enable web server</span>
+                        </button>
+                    </form>
+                    {{end}}
+                </li>
+            </ul>
         </div>
 
         <div class="card shadow-sm border-0">
             <div class="card-header bg-transparent d-flex align-items-center justify-content-between">
                 <h2 class="h6 py-2 mb-0">System checks</h2>
-                <button type="button" class="btn btn-secondary btn-sm" id="run-checks">
+                <button type="button" class="btn btn-primary btn-sm" id="run-checks">
                     <span class="spinner-border spinner-border-sm me-1 d-none" id="run-checks-spinner" aria-hidden="true"></span>
                     <span id="run-checks-label">Run checks</span>
                 </button>
@@ -57,6 +100,18 @@
 {{template "footer" .}}
     <script>
         $(function () {
+            $('#docker-form').on('submit', function () {
+                $('#docker-enable').prop('disabled', true);
+                $('#docker-spinner').removeClass('d-none');
+                $('#docker-label').text('Installing');
+            });
+
+            $('#web-server-form').on('submit', function () {
+                $('#web-server-enable').prop('disabled', true);
+                $('#web-server-spinner').removeClass('d-none');
+                $('#web-server-label').text('Installing');
+            });
+
             var $btn = $('#run-checks');
             $btn.on('click', function () {
                 $btn.prop('disabled', true);

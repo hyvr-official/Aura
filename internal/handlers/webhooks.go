@@ -13,6 +13,7 @@ import (
 
 	"aura/internal/compose"
 	"aura/internal/containers"
+	"aura/internal/modules"
 	"aura/internal/repositories"
 	"aura/internal/webhooks"
 )
@@ -380,13 +381,17 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 		serverError(w, "list repositories", err)
 		return
 	}
-	containerList, err := containers.List()
-	switch {
-	case errors.Is(err, containers.ErrDockerMissing):
-		data.DockerMissing = true
-	case err != nil:
-		log.Printf("webhook %d: list containers: %v", wh.ID, err)
-		data.DockerError = err.Error()
+	var containerList []containers.Container
+	err = containers.ErrDockerMissing
+	if modules.DockerEnabled() {
+		containerList, err = containers.List()
+		switch {
+		case errors.Is(err, containers.ErrDockerMissing):
+			data.DockerMissing = true
+		case err != nil:
+			log.Printf("webhook %d: list containers: %v", wh.ID, err)
+			data.DockerError = err.Error()
+		}
 	}
 	composeList, err2 := h.compose.List()
 	if err2 != nil {

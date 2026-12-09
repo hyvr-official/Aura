@@ -15,7 +15,7 @@ type Backup struct {
 	Name      string
 	Paths     []string
 	Frequency string
-	Status    string
+	RunTime   string
 	Source    string
 
 	SourceFolder string
@@ -33,6 +33,8 @@ type Backup struct {
 	PreRunEnabled bool
 	PreRunScript  string
 
+	Active bool
+
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
@@ -44,23 +46,17 @@ type Option struct {
 	Label string
 }
 
-const FrequencyManual = "manual"
+const (
+	FrequencyManual = "manual"
+	DefaultRunTime  = "00:00"
+	runTimeLayout   = "15:04"
+)
 
 var Frequencies = []Option{
 	{Value: "daily", Label: "Daily"},
 	{Value: "weekly", Label: "Weekly"},
 	{Value: "monthly", Label: "Monthly"},
-	{Value: FrequencyManual, Label: "Manually"},
-}
-
-const (
-	StatusActive   = "active"
-	StatusInactive = "inactive"
-)
-
-var Statuses = []Option{
-	{Value: StatusActive, Label: "Active"},
-	{Value: StatusInactive, Label: "Inactive"},
+	{Value: FrequencyManual, Label: "Manual only"},
 }
 
 const (
@@ -70,7 +66,7 @@ const (
 
 var Sources = []Option{
 	{Value: SourceAWSS3, Label: "AWS S3"},
-	{Value: SourceLocal, Label: "Local"},
+	{Value: SourceLocal, Label: "Local folder"},
 }
 
 var StorageClasses = []Option{
@@ -84,10 +80,37 @@ func (b Backup) StorageClassLabel() string { return label(StorageClasses, b.S3St
 func (b Backup) IsAWSS3() bool             { return b.Source == SourceAWSS3 }
 func (b Backup) IsLocal() bool             { return b.Source == SourceLocal }
 func (b Backup) IsManual() bool            { return b.Frequency == FrequencyManual }
-func (b Backup) StatusLabel() string       { return label(Statuses, b.Status) }
-func (b Backup) IsActive() bool            { return b.Status != StatusInactive }
 func (b Backup) PathsMore() int            { return max(len(b.Paths)-1, 0) }
 func (b Backup) PathsTitle() string        { return strings.Join(b.Paths, "\n") }
+
+func (b Backup) StatusLabel() string {
+	if b.Active {
+		return "Active"
+	}
+	return "Inactive"
+}
+
+func (b Backup) StatusBadge() string {
+	if b.Active {
+		return "text-bg-success"
+	}
+	return "text-bg-secondary"
+}
+
+func (b Backup) RunTimeLabel() string {
+	t, err := time.Parse(runTimeLayout, b.RunTime)
+	if err != nil {
+		return b.RunTime
+	}
+	return timezone.FormatClock(t)
+}
+
+func (b Backup) ScheduleLabel() string {
+	if b.IsManual() {
+		return b.FrequencyLabel()
+	}
+	return b.FrequencyLabel() + " at " + b.RunTimeLabel()
+}
 
 func (b Backup) LastRunLabel() string {
 	if b.LastRunAt.IsZero() {
@@ -165,12 +188,18 @@ func (b *Backup) Normalize() {
 	}
 	b.Paths = paths
 	b.Frequency = strings.TrimSpace(b.Frequency)
-	b.Status = strings.TrimSpace(b.Status)
-	if b.IsManual() || b.Status == "" {
-		b.Status = StatusActive
+	b.RunTime = strings.TrimSpace(b.RunTime)
+	if t, err := time.Parse(runTimeLayout, b.RunTime); err == nil {
+		b.RunTime = t.Format(runTimeLayout)
+	}
+	if b.IsManual() {
+		b.RunTime = DefaultRunTime
 	}
 	b.Source = strings.TrimSpace(b.Source)
 	b.SourceFolder = strings.Trim(strings.TrimSpace(b.SourceFolder), "/")
+	if !b.IsAWSS3() {
+		b.SourceFolder = ""
+	}
 	b.S3AccessKey = strings.TrimSpace(b.S3AccessKey)
 	b.S3Secret = strings.TrimSpace(b.S3Secret)
 	b.S3Region = strings.TrimSpace(b.S3Region)
@@ -193,8 +222,10 @@ func (b Backup) Validate() map[string]string {
 	}
 	if !valid(Frequencies, b.Frequency) {
 		errs["Frequency"] = "Select a valid frequency."
-	} else if !b.IsManual() && !valid(Statuses, b.Status) {
-		errs["Status"] = "Select a valid status."
+	} else if !b.IsManual() {
+		if _, err := time.Parse(runTimeLayout, b.RunTime); err != nil {
+			errs["RunTime"] = "Choose a valid time."
+		}
 	}
 	if !valid(Sources, b.Source) {
 		errs["Source"] = "Select a valid source."
@@ -272,7 +303,7 @@ func NewStore(db *sql.DB) *Store {
 	return &Store{db: db}
 }
 
-const columns = "id, name, frequency, status, source, source_folder, limit_enabled, limit_count, s3_access_key, s3_secret, s3_region, s3_bucket, s3_storage_class, local_path, pre_run_enabled, pre_run_script, created_at, updated_at"
+const columns = "id, name, frequency, run_time, source, source_folder, limit_enabled, limit_count, s3_access_key, s3_secret, s3_region, s3_bucket, s3_storage_class, local_path, pre_run_enabled, pre_run_script, active, created_at, updated_at"
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -281,11 +312,12 @@ type scanner interface {
 func scan(row scanner) (Backup, error) {
 	var b Backup
 	err := row.Scan(
-		&b.ID, &b.Name, &b.Frequency, &b.Status, &b.Source,
+		&b.ID, &b.Name, &b.Frequency, &b.RunTime, &b.Source,
 		&b.SourceFolder, &b.LimitEnabled, &b.LimitCount,
 		&b.S3AccessKey, &b.S3Secret, &b.S3Region, &b.S3Bucket, &b.S3StorageClass,
 		&b.LocalPath,
 		&b.PreRunEnabled, &b.PreRunScript,
+		&b.Active,
 		&b.CreatedAt, &b.UpdatedAt,
 	)
 	return b, err
@@ -374,13 +406,14 @@ func (s *Store) Create(b *Backup) error {
 	defer tx.Rollback()
 
 	res, err := tx.Exec(
-		`INSERT INTO backups (name, frequency, status, source, source_folder, limit_enabled, limit_count, s3_access_key, s3_secret, s3_region, s3_bucket, s3_storage_class, local_path, pre_run_enabled, pre_run_script, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		b.Name, b.Frequency, b.Status, b.Source,
+		`INSERT INTO backups (name, frequency, run_time, source, source_folder, limit_enabled, limit_count, s3_access_key, s3_secret, s3_region, s3_bucket, s3_storage_class, local_path, pre_run_enabled, pre_run_script, active, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		b.Name, b.Frequency, b.RunTime, b.Source,
 		b.SourceFolder, b.LimitEnabled, b.LimitCount,
 		b.S3AccessKey, b.S3Secret, b.S3Region, b.S3Bucket, b.S3StorageClass,
 		b.LocalPath,
 		b.PreRunEnabled, b.PreRunScript,
+		true,
 		now, now,
 	)
 	if err != nil {
@@ -397,6 +430,7 @@ func (s *Store) Create(b *Backup) error {
 		return err
 	}
 	b.ID = id
+	b.Active = true
 	b.CreatedAt, b.UpdatedAt = now, now
 	return nil
 }
@@ -410,13 +444,13 @@ func (s *Store) Update(b *Backup) error {
 	defer tx.Rollback()
 
 	res, err := tx.Exec(
-		`UPDATE backups SET name = ?, frequency = ?, status = ?, source = ?,
+		`UPDATE backups SET name = ?, frequency = ?, run_time = ?, source = ?,
 		source_folder = ?, limit_enabled = ?, limit_count = ?,
 		s3_access_key = ?, s3_secret = ?, s3_region = ?, s3_bucket = ?, s3_storage_class = ?,
 		local_path = ?,
 		pre_run_enabled = ?, pre_run_script = ?,
 		updated_at = ? WHERE id = ?`,
-		b.Name, b.Frequency, b.Status, b.Source,
+		b.Name, b.Frequency, b.RunTime, b.Source,
 		b.SourceFolder, b.LimitEnabled, b.LimitCount,
 		b.S3AccessKey, b.S3Secret, b.S3Region, b.S3Bucket, b.S3StorageClass,
 		b.LocalPath,
@@ -439,8 +473,8 @@ func (s *Store) Update(b *Backup) error {
 	return nil
 }
 
-func (s *Store) SetStatus(id int64, status string) error {
-	res, err := s.db.Exec("UPDATE backups SET status = ?, updated_at = ? WHERE id = ?", status, time.Now().UTC(), id)
+func (s *Store) SetActive(id int64, active bool) error {
+	res, err := s.db.Exec("UPDATE backups SET active = ?, updated_at = ? WHERE id = ?", active, time.Now().UTC(), id)
 	if err != nil {
 		return err
 	}

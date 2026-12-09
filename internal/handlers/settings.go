@@ -4,15 +4,18 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os/exec"
 	"time"
 
-	"aura/internal/backups"
+	"aura/internal/modules"
 	"aura/internal/startup"
 	"aura/internal/timezone"
 )
 
 type settingsData struct {
 	Report     startup.Report
+	WebServer  bool
+	Docker     bool
 	Timezone   string
 	Timezones  []string
 	ServerZone string
@@ -23,14 +26,18 @@ type settingsData struct {
 }
 
 var settingsFlashes = map[string]string{
-	"settings_updated": "Settings updated.",
+	"settings_updated":   "Settings updated.",
+	"web_server_enabled": "Web server enabled.",
+	"docker_enabled":     "Docker enabled.",
 }
 
 var settingsErrors = map[string]string{
-	"timezone_invalid": "Choose a valid timezone.",
-	"timezone_failed":  "Could not save the timezone. Check the server logs.",
-	"clock_invalid":    "Choose a valid time format.",
-	"clock_failed":     "Could not save the time format. Check the server logs.",
+	"timezone_invalid":  "Choose a valid timezone.",
+	"timezone_failed":   "Could not save the timezone. Check the server logs.",
+	"clock_invalid":     "Choose a valid time format.",
+	"clock_failed":      "Could not save the time format. Check the server logs.",
+	"web_server_failed": "Could not enable the web server. Check the system checks below and the server logs.",
+	"docker_failed":     "Could not enable Docker. Check the system checks below and the server logs.",
 }
 
 func (h *Handlers) SettingsIndex(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +47,8 @@ func (h *Handlers) SettingsIndex(w http.ResponseWriter, r *http.Request) {
 		Active: "settings",
 		Data: settingsData{
 			Report:     startup.Last(),
+			WebServer:  modules.WebServerEnabled(),
+			Docker:     modules.DockerEnabled(),
 			Timezone:   timezone.Name(),
 			Timezones:  timezone.Options(),
 			ServerZone: timezone.ServerName(),
@@ -70,10 +79,51 @@ func (h *Handlers) SettingsSave(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/settings?status=clock_failed", http.StatusSeeOther)
 		return
 	}
-	if err := backups.EnsureCron(); err != nil {
-		log.Printf("backup cron: %v", err)
-	}
 	http.Redirect(w, r, "/settings?status=settings_updated", http.StatusSeeOther)
+}
+
+func (h *Handlers) SettingsEnableWebServer(w http.ResponseWriter, r *http.Request) {
+	if modules.WebServerEnabled() {
+		http.Redirect(w, r, "/settings", http.StatusSeeOther)
+		return
+	}
+	if err := h.modules.SetWebServer(true); err != nil {
+		log.Printf("enable web server: %v", err)
+		http.Redirect(w, r, "/settings?status=web_server_failed", http.StatusSeeOther)
+		return
+	}
+	startup.Run()
+	if _, err := exec.LookPath("nginx"); err != nil {
+		log.Printf("enable web server: nginx not installed")
+		if err := h.modules.SetWebServer(false); err != nil {
+			log.Printf("revert web server: %v", err)
+		}
+		http.Redirect(w, r, "/settings?status=web_server_failed", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/settings?status=web_server_enabled", http.StatusSeeOther)
+}
+
+func (h *Handlers) SettingsEnableDocker(w http.ResponseWriter, r *http.Request) {
+	if modules.DockerEnabled() {
+		http.Redirect(w, r, "/settings", http.StatusSeeOther)
+		return
+	}
+	if err := h.modules.SetDocker(true); err != nil {
+		log.Printf("enable docker: %v", err)
+		http.Redirect(w, r, "/settings?status=docker_failed", http.StatusSeeOther)
+		return
+	}
+	startup.Run()
+	if _, err := exec.LookPath("docker"); err != nil {
+		log.Printf("enable docker: docker not installed")
+		if err := h.modules.SetDocker(false); err != nil {
+			log.Printf("revert docker: %v", err)
+		}
+		http.Redirect(w, r, "/settings?status=docker_failed", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/settings?status=docker_enabled", http.StatusSeeOther)
 }
 
 func (h *Handlers) SettingsChecks(w http.ResponseWriter, r *http.Request) {

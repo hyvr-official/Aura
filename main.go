@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"net/http"
-	"os"
 
 	"aura/internal/auth"
 	"aura/internal/backups"
@@ -13,6 +12,7 @@ import (
 	"aura/internal/database"
 	"aura/internal/files"
 	"aura/internal/handlers"
+	"aura/internal/modules"
 	"aura/internal/registries"
 	"aura/internal/repositories"
 	"aura/internal/timezone"
@@ -42,13 +42,11 @@ func main() {
 
 	store := backups.NewStore(db)
 	runner := backups.NewRunner(store)
-
-	if len(os.Args) > 1 && os.Args[1] == "backup" {
-		runner.RunAll(backups.TriggerCron)
-		if err := backups.EnsureCron(); err != nil {
-			log.Printf("backup cron: %v", err)
-		}
-		return
+	if err := store.FailInterruptedRuns(); err != nil {
+		log.Printf("backup runs: mark interrupted: %v", err)
+	}
+	if err := backups.RemoveLegacyCron(); err != nil {
+		log.Printf("backup: remove legacy cron: %v", err)
 	}
 
 	tlsCfg, err := tlsconfig.NewStore(db).Config()
@@ -60,6 +58,10 @@ func main() {
 	passwords := auth.NewPasswordStore(db)
 	if !passwords.IsSet() {
 		log.Printf("No password set, open /setup to create one")
+	}
+	moduleStore := modules.NewStore(db)
+	if err := moduleStore.Load(passwords.IsSet()); err != nil {
+		log.Printf("modules: %v", err)
 	}
 	repos := repositories.NewStore(db)
 	git := repositories.NewGit()
@@ -74,11 +76,31 @@ func main() {
 	composeDocker := compose.NewDocker()
 	hookRunner := webhooks.NewRunner(webhookStore, repos, git, composeStore, composeDocker)
 	hookRunner.Start()
+	backups.NewScheduler(runner).Start()
 	registryStore := registries.NewStore(db)
 	registryAuth := registries.NewAuthenticator(registryStore)
 	registryAuth.Start()
-	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, composeStore, composeDocker, console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth)
+	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, composeStore, composeDocker, console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth, moduleStore)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
+	webServer := func(fn http.HandlerFunc) http.Handler {
+		return protected(func(w http.ResponseWriter, r *http.Request) {
+			if !modules.WebServerEnabled() {
+				http.NotFound(w, r)
+				return
+			}
+			fn(w, r)
+		})
+	}
+
+	docker := func(fn http.HandlerFunc) http.Handler {
+		return protected(func(w http.ResponseWriter, r *http.Request) {
+			if !modules.DockerEnabled() {
+				http.NotFound(w, r)
+				return
+			}
+			fn(w, r)
+		})
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", web.Static()))
@@ -99,43 +121,43 @@ func main() {
 	mux.Handle("POST /backups", protected(h.BackupsStore))
 	mux.Handle("GET /backups/{id}", protected(h.BackupsShow))
 	mux.Handle("POST /backups/{id}/run", protected(h.BackupsRun))
-	mux.Handle("POST /backups/{id}/status", protected(h.BackupsToggleStatus))
+	mux.Handle("POST /backups/{id}/status", protected(h.BackupsStatus))
 	mux.Handle("GET /backups/{id}/edit", protected(h.BackupsEdit))
 	mux.Handle("POST /backups/{id}", protected(h.BackupsUpdate))
 	mux.Handle("POST /backups/{id}/delete", protected(h.BackupsDelete))
 
-	mux.Handle("GET /containers", protected(h.ContainersIndex))
-	mux.Handle("GET /containers/list", protected(h.ContainersList))
-	mux.Handle("POST /containers/create", protected(h.ContainersCreate))
-	mux.Handle("POST /containers/{id}/start", protected(h.ContainersStart))
-	mux.Handle("GET /containers/{id}", protected(h.ContainersShow))
-	mux.Handle("POST /containers/{id}/stop", protected(h.ContainersStop))
-	mux.Handle("POST /containers/{id}/restart", protected(h.ContainersRestart))
-	mux.Handle("POST /containers/{id}/delete", protected(h.ContainersRemove))
-	mux.Handle("POST /containers/{id}/kill", protected(h.ContainersKill))
-	mux.Handle("POST /containers/{id}/redeploy", protected(h.ContainersRedeploy))
-	mux.Handle("GET /containers/{id}/logs", protected(h.ContainersLogs))
-	mux.Handle("GET /containers/{id}/shell", protected(h.ContainersShell))
+	mux.Handle("GET /containers", docker(h.ContainersIndex))
+	mux.Handle("GET /containers/list", docker(h.ContainersList))
+	mux.Handle("POST /containers/create", docker(h.ContainersCreate))
+	mux.Handle("POST /containers/{id}/start", docker(h.ContainersStart))
+	mux.Handle("GET /containers/{id}", docker(h.ContainersShow))
+	mux.Handle("POST /containers/{id}/stop", docker(h.ContainersStop))
+	mux.Handle("POST /containers/{id}/restart", docker(h.ContainersRestart))
+	mux.Handle("POST /containers/{id}/delete", docker(h.ContainersRemove))
+	mux.Handle("POST /containers/{id}/kill", docker(h.ContainersKill))
+	mux.Handle("POST /containers/{id}/redeploy", docker(h.ContainersRedeploy))
+	mux.Handle("GET /containers/{id}/logs", docker(h.ContainersLogs))
+	mux.Handle("GET /containers/{id}/shell", docker(h.ContainersShell))
 
-	mux.Handle("GET /volumes", protected(h.VolumesIndex))
-	mux.Handle("POST /volumes", protected(h.VolumesStore))
-	mux.Handle("POST /volumes/{name}/delete", protected(h.VolumesDelete))
+	mux.Handle("GET /volumes", docker(h.VolumesIndex))
+	mux.Handle("POST /volumes", docker(h.VolumesStore))
+	mux.Handle("POST /volumes/{name}/delete", docker(h.VolumesDelete))
 
-	mux.Handle("GET /images", protected(h.ImagesIndex))
-	mux.Handle("POST /images/pull", protected(h.ImagesPull))
-	mux.Handle("POST /images/repull", protected(h.ImagesRepull))
-	mux.Handle("POST /images/upload", protected(h.ImagesUpload))
-	mux.Handle("POST /images/tag", protected(h.ImagesTag))
-	mux.Handle("GET /images/export", protected(h.ImagesExport))
-	mux.Handle("POST /images/remove", protected(h.ImagesRemove))
-	mux.Handle("GET /registries", protected(h.RegistriesIndex))
-	mux.Handle("GET /registries/create", protected(h.RegistriesCreate))
-	mux.Handle("POST /registries", protected(h.RegistriesStore))
-	mux.Handle("GET /registries/{id}/edit", protected(h.RegistriesEdit))
-	mux.Handle("POST /registries/{id}", protected(h.RegistriesUpdate))
-	mux.Handle("POST /registries/{id}/delete", protected(h.RegistriesDelete))
-	mux.Handle("POST /registries/test", protected(h.RegistriesTestForm))
-	mux.Handle("POST /registries/{id}/test", protected(h.RegistriesTest))
+	mux.Handle("GET /images", docker(h.ImagesIndex))
+	mux.Handle("POST /images/pull", docker(h.ImagesPull))
+	mux.Handle("POST /images/repull", docker(h.ImagesRepull))
+	mux.Handle("POST /images/upload", docker(h.ImagesUpload))
+	mux.Handle("POST /images/tag", docker(h.ImagesTag))
+	mux.Handle("GET /images/export", docker(h.ImagesExport))
+	mux.Handle("POST /images/remove", docker(h.ImagesRemove))
+	mux.Handle("GET /registries", docker(h.RegistriesIndex))
+	mux.Handle("GET /registries/create", docker(h.RegistriesCreate))
+	mux.Handle("POST /registries", docker(h.RegistriesStore))
+	mux.Handle("GET /registries/{id}/edit", docker(h.RegistriesEdit))
+	mux.Handle("POST /registries/{id}", docker(h.RegistriesUpdate))
+	mux.Handle("POST /registries/{id}/delete", docker(h.RegistriesDelete))
+	mux.Handle("POST /registries/test", docker(h.RegistriesTestForm))
+	mux.Handle("POST /registries/{id}/test", docker(h.RegistriesTest))
 
 	mux.Handle("GET /files", protected(h.FilesIndex))
 	mux.Handle("GET /files/content", protected(h.FilesContent))
@@ -146,16 +168,16 @@ func main() {
 	mux.Handle("POST /files/delete", protected(h.FilesDelete))
 	mux.Handle("POST /files/save", protected(h.FilesSave))
 
-	mux.Handle("GET /web-server", protected(h.WebServerIndex))
-	mux.Handle("GET /web-server/create", protected(h.WebServerCreate))
-	mux.Handle("POST /web-server", protected(h.WebServerStore))
-	mux.Handle("GET /web-server/{name}/edit", protected(h.WebServerEdit))
-	mux.Handle("POST /web-server/{name}", protected(h.WebServerUpdate))
-	mux.Handle("POST /web-server/{name}/enable", protected(h.WebServerEnable))
-	mux.Handle("POST /web-server/{name}/disable", protected(h.WebServerDisable))
-	mux.Handle("POST /web-server/{name}/delete", protected(h.WebServerDelete))
-	mux.Handle("POST /web-server/{name}/ssl", protected(h.WebServerSSL))
-	mux.Handle("GET /web-server/{name}/logs", protected(h.WebServerLogs))
+	mux.Handle("GET /web-server", webServer(h.WebServerIndex))
+	mux.Handle("GET /web-server/create", webServer(h.WebServerCreate))
+	mux.Handle("POST /web-server", webServer(h.WebServerStore))
+	mux.Handle("GET /web-server/{name}/edit", webServer(h.WebServerEdit))
+	mux.Handle("POST /web-server/{name}", webServer(h.WebServerUpdate))
+	mux.Handle("POST /web-server/{name}/enable", webServer(h.WebServerEnable))
+	mux.Handle("POST /web-server/{name}/disable", webServer(h.WebServerDisable))
+	mux.Handle("POST /web-server/{name}/delete", webServer(h.WebServerDelete))
+	mux.Handle("POST /web-server/{name}/ssl", webServer(h.WebServerSSL))
+	mux.Handle("GET /web-server/{name}/logs", webServer(h.WebServerLogs))
 
 	mux.Handle("GET /cron", protected(h.CronIndex))
 	mux.Handle("POST /cron", protected(h.CronStore))
@@ -194,17 +216,17 @@ func main() {
 	mux.Handle("POST /repositories/{id}/delete", protected(h.RepositoriesDelete))
 
 	mux.Handle("GET /projects", http.RedirectHandler("/compose", http.StatusMovedPermanently))
-	mux.Handle("GET /compose", protected(h.ComposeIndex))
-	mux.Handle("GET /compose/create", protected(h.ComposeCreate))
-	mux.Handle("POST /compose", protected(h.ComposeStore))
-	mux.Handle("GET /compose/{id}", protected(h.ComposeShow))
-	mux.Handle("GET /compose/{id}/edit", protected(h.ComposeEdit))
-	mux.Handle("POST /compose/{id}", protected(h.ComposeUpdate))
-	mux.Handle("POST /compose/{id}/pull", protected(h.ComposePull))
-	mux.Handle("POST /compose/{id}/settings", protected(h.ComposeSettings))
-	mux.Handle("POST /compose/{id}/deploy", protected(h.ComposeDeploy))
-	mux.Handle("POST /compose/{id}/down", protected(h.ComposeDown))
-	mux.Handle("POST /compose/{id}/delete", protected(h.ComposeDelete))
+	mux.Handle("GET /compose", docker(h.ComposeIndex))
+	mux.Handle("GET /compose/create", docker(h.ComposeCreate))
+	mux.Handle("POST /compose", docker(h.ComposeStore))
+	mux.Handle("GET /compose/{id}", docker(h.ComposeShow))
+	mux.Handle("GET /compose/{id}/edit", docker(h.ComposeEdit))
+	mux.Handle("POST /compose/{id}", docker(h.ComposeUpdate))
+	mux.Handle("POST /compose/{id}/pull", docker(h.ComposePull))
+	mux.Handle("POST /compose/{id}/settings", docker(h.ComposeSettings))
+	mux.Handle("POST /compose/{id}/deploy", docker(h.ComposeDeploy))
+	mux.Handle("POST /compose/{id}/down", docker(h.ComposeDown))
+	mux.Handle("POST /compose/{id}/delete", docker(h.ComposeDelete))
 
 	mux.Handle("GET /webhooks", protected(h.WebhooksIndex))
 	mux.Handle("POST /webhooks", protected(h.WebhooksStore))
@@ -227,6 +249,8 @@ func main() {
 	mux.Handle("GET /settings", protected(h.SettingsIndex))
 	mux.Handle("POST /settings/checks", protected(h.SettingsChecks))
 	mux.Handle("POST /settings", protected(h.SettingsSave))
+	mux.Handle("POST /settings/web-server", protected(h.SettingsEnableWebServer))
+	mux.Handle("POST /settings/docker", protected(h.SettingsEnableDocker))
 
 	hooks := http.NewServeMux()
 	hooks.HandleFunc("POST /hooks/{token}", h.WebhookReceive)

@@ -12,3 +12,13 @@
     height: 220px;
     font-size: .875rem;
 }
+
+.backup-section-text {
+    margin-bottom: .5rem;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+#limit-fields {
+    max-width: 240px;
+}

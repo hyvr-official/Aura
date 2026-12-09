@@ -13,6 +13,7 @@ import (
 	"aura/internal/config"
 	"aura/internal/console"
 	"aura/internal/files"
+	"aura/internal/modules"
 	"aura/internal/registries"
 	"aura/internal/repositories"
 	"aura/internal/timezone"
@@ -37,10 +38,11 @@ type Handlers struct {
 	hookRunner   *webhooks.Runner
 	registries   *registries.Store
 	registryAuth *registries.Authenticator
+	modules      *modules.Store
 }
 
-func New(cfg *config.Config, sessions *auth.SessionStore, passwords *auth.PasswordStore, templates *template.Template, backups *backups.Store, runner *backups.Runner, files *files.Manager, repos *repositories.Store, git *repositories.Git, composeStore *compose.Store, docker *compose.Docker, commands *console.Store, timezones *timezone.Store, webhookStore *webhooks.Store, hookRunner *webhooks.Runner, registryStore *registries.Store, registryAuth *registries.Authenticator) *Handlers {
-	return &Handlers{cfg: cfg, sessions: sessions, passwords: passwords, templates: templates, backups: backups, runner: runner, files: files, repos: repos, git: git, compose: composeStore, docker: docker, commands: commands, timezones: timezones, webhooks: webhookStore, hookRunner: hookRunner, registries: registryStore, registryAuth: registryAuth}
+func New(cfg *config.Config, sessions *auth.SessionStore, passwords *auth.PasswordStore, templates *template.Template, backups *backups.Store, runner *backups.Runner, files *files.Manager, repos *repositories.Store, git *repositories.Git, composeStore *compose.Store, docker *compose.Docker, commands *console.Store, timezones *timezone.Store, webhookStore *webhooks.Store, hookRunner *webhooks.Runner, registryStore *registries.Store, registryAuth *registries.Authenticator, moduleStore *modules.Store) *Handlers {
+	return &Handlers{modules: moduleStore, cfg: cfg, sessions: sessions, passwords: passwords, templates: templates, backups: backups, runner: runner, files: files, repos: repos, git: git, compose: composeStore, docker: docker, commands: commands, timezones: timezones, webhooks: webhookStore, hookRunner: hookRunner, registries: registryStore, registryAuth: registryAuth}
 }
 
 func (h *Handlers) render(w http.ResponseWriter, status int, name string, data any) {

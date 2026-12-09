@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"aura/internal/modules"
 	"aura/internal/timezone"
 )
 
@@ -18,8 +19,10 @@ var staticFS embed.FS
 
 func Templates(version string) *template.Template {
 	root := template.New("").Funcs(template.FuncMap{
-		"version":    func() string { return version },
-		"formatTime": timezone.Format,
+		"version":          func() string { return version },
+		"formatTime":       timezone.Format,
+		"webServerEnabled": modules.WebServerEnabled,
+		"dockerEnabled":    modules.DockerEnabled,
 	})
 	err := fs.WalkDir(templateFS, "templates", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {

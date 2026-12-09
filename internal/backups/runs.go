@@ -12,8 +12,8 @@ const (
 	StatusSuccess = "success"
 	StatusFailed  = "failed"
 
-	TriggerCron   = "cron"
-	TriggerManual = "manual"
+	TriggerScheduled = "scheduled"
+	TriggerManual    = "manual"
 )
 
 const runRetention = 30 * 24 * time.Hour
@@ -168,6 +168,14 @@ func (s *Store) LastRuns() (map[int64]time.Time, error) {
 		last[id] = t
 	}
 	return last, rows.Err()
+}
+
+func (s *Store) FailInterruptedRuns() error {
+	_, err := s.db.Exec(
+		"UPDATE backup_runs SET status = ?, log = log || ?, finished_at = ? WHERE status = ?",
+		StatusFailed, "Interrupted: Aura was restarted before this run finished.\n", time.Now().UTC(), StatusRunning,
+	)
+	return err
 }
 
 func (s *Store) HasRunning(backupID int64) (bool, error) {

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"aura/internal/containers"
+	"aura/internal/modules"
 )
 
 const (
@@ -34,19 +35,29 @@ type TaskType struct {
 	Label       string
 	Icon        string
 	Description string
+	Docker      bool
 }
 
 var taskTypes = []TaskType{
 	{Type: TypeCommands, Label: "Run commands", Icon: "ri-terminal-box-line", Description: "Run bash commands on the server."},
 	{Type: TypePull, Label: "Pull repository", Icon: "ri-git-repository-line", Description: "Pull the latest changes of a repository."},
-	{Type: TypeContainer, Label: "Change container state", Icon: "ri-box-3-line", Description: "Start, restart or stop a container."},
-	{Type: TypeRedeploy, Label: "Redeploy container", Icon: "ri-restart-line", Description: "Pull the latest image and recreate a container."},
-	{Type: TypeImage, Label: "Pull image", Icon: "ri-download-cloud-2-line", Description: "Pull the latest version of a Docker image."},
-	{Type: TypeCompose, Label: "Compose up or down", Icon: "ri-stack-line", Description: "Bring a compose file up or down using its commands."},
+	{Type: TypeContainer, Label: "Change container state", Icon: "ri-box-3-line", Description: "Start, restart or stop a container.", Docker: true},
+	{Type: TypeRedeploy, Label: "Redeploy container", Icon: "ri-restart-line", Description: "Pull the latest image and recreate a container.", Docker: true},
+	{Type: TypeImage, Label: "Pull image", Icon: "ri-download-cloud-2-line", Description: "Pull the latest version of a Docker image.", Docker: true},
+	{Type: TypeCompose, Label: "Compose up or down", Icon: "ri-stack-line", Description: "Bring a compose file up or down using its commands.", Docker: true},
 }
 
 func Types() []TaskType {
-	return taskTypes
+	if modules.DockerEnabled() {
+		return taskTypes
+	}
+	list := make([]TaskType, 0, len(taskTypes))
+	for _, info := range taskTypes {
+		if !info.Docker {
+			list = append(list, info)
+		}
+	}
+	return list
 }
 
 func typeInfo(t string) (TaskType, bool) {
@@ -190,6 +201,10 @@ func (t *Task) Normalize() {
 
 func (t Task) Validate() map[string]string {
 	errs := map[string]string{}
+	if info, ok := typeInfo(t.Type); ok && info.Docker && !modules.DockerEnabled() {
+		errs["Type"] = "Docker is not enabled. Enable it from Settings."
+		return errs
+	}
 	switch t.Type {
 	case TypeCommands:
 		if t.Commands == "" {

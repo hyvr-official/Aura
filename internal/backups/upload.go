@@ -41,7 +41,7 @@ func prune(ctx context.Context, b Backup) ([]string, error) {
 }
 
 func localDir(b Backup) string {
-	return filepath.Join(b.LocalPath, b.SourceFolder)
+	return b.LocalPath
 }
 
 func uploadLocal(b Backup, file string) (string, error) {

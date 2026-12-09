@@ -31,7 +31,7 @@ func migrate(db *sql.DB) error {
 			id               INTEGER PRIMARY KEY AUTOINCREMENT,
 			name             TEXT     NOT NULL,
 			frequency        TEXT     NOT NULL,
-			status           TEXT     NOT NULL DEFAULT 'active',
+			run_time         TEXT     NOT NULL DEFAULT '00:00',
 			source           TEXT     NOT NULL,
 			source_folder    TEXT     NOT NULL DEFAULT '',
 			limit_enabled    INTEGER  NOT NULL DEFAULT 0,
@@ -44,6 +44,7 @@ func migrate(db *sql.DB) error {
 			local_path       TEXT     NOT NULL DEFAULT '',
 			pre_run_enabled  INTEGER  NOT NULL DEFAULT 0,
 			pre_run_script   TEXT     NOT NULL DEFAULT '',
+			active           INTEGER  NOT NULL DEFAULT 1,
 			created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);
@@ -179,8 +180,10 @@ func migrate(db *sql.DB) error {
 	if err := renameColumn(db, "backups", "s3_folder", "source_folder"); err != nil {
 		return err
 	}
-	if err := dropColumn(db, "backups", "path"); err != nil {
-		return err
+	for _, column := range []string{"path", "status"} {
+		if err := dropColumn(db, "backups", column); err != nil {
+			return err
+		}
 	}
 	if _, err := db.Exec("DROP TABLE IF EXISTS project_webhook_logs"); err != nil {
 		return err
@@ -217,7 +220,7 @@ func migrate(db *sql.DB) error {
 	}); err != nil {
 		return err
 	}
-	return addColumns(db, "backups", []string{
+	if err := addColumns(db, "backups", []string{
 		"source_folder TEXT NOT NULL DEFAULT ''",
 		"limit_enabled INTEGER NOT NULL DEFAULT 0",
 		"limit_count INTEGER NOT NULL DEFAULT 0",
@@ -229,8 +232,13 @@ func migrate(db *sql.DB) error {
 		"local_path TEXT NOT NULL DEFAULT ''",
 		"pre_run_enabled INTEGER NOT NULL DEFAULT 0",
 		"pre_run_script TEXT NOT NULL DEFAULT ''",
-		"status TEXT NOT NULL DEFAULT 'active'",
-	})
+		"run_time TEXT NOT NULL DEFAULT '00:00'",
+		"active INTEGER NOT NULL DEFAULT 1",
+	}); err != nil {
+		return err
+	}
+	_, err = db.Exec(`UPDATE backups SET local_path = CASE WHEN local_path LIKE '%/' THEN local_path ELSE local_path || '/' END || source_folder, source_folder = '' WHERE source = 'local' AND source_folder != ''`)
+	return err
 }
 
 func columnNames(db *sql.DB, table string) (map[string]bool, error) {

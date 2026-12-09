@@ -98,6 +98,10 @@ func layoutFor(layout string) string {
 	return strings.Replace(layout, "15:04", "03:04 PM", 1)
 }
 
+func FormatClock(t time.Time) string {
+	return t.Format(layoutFor("15:04"))
+}
+
 func (s *Store) loadZone() error {
 	var name string
 	err := s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, settingKey).Scan(&name)

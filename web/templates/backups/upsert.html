@@ -3,59 +3,74 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css" rel="stylesheet">
     <link href="/static/css/backups/upsert.css" rel="stylesheet">
     <main class="container py-4" style="max-width: 640px;">
-        <a href="/backups" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> Back to backups</a>
+        <a href="{{if .Data.Backup.ID}}/backups/{{.Data.Backup.ID}}{{else}}/backups{{end}}" class="link-secondary text-decoration-none small"><i class="ri-arrow-left-line"></i> {{if .Data.Backup.ID}}Back to backup{{else}}Back to backups{{end}}</a>
         <h1 class="h5 mt-2 mb-3">{{.Title}}</h1>
 
         {{with .Data}}
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <form method="post" action="{{if .Backup.ID}}/backups/{{.Backup.ID}}{{else}}/backups{{end}}" novalidate>
+        <form id="backup-form" method="post" action="{{if .Backup.ID}}/backups/{{.Backup.ID}}{{else}}/backups{{end}}" novalidate>
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body p-3">
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Backup.Name}}" required autofocus>
+                        <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Backup.Name}}" placeholder="Website files" required autofocus>
                         {{with index .Errors "Name"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <p class="form-helper-text"><i class="ri-information-line"></i> Also used to name the archive files.</p>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Paths <span class="text-danger">*</span></label>
+                    <div>
+                        <label class="form-label">Folders to back up <span class="text-danger">*</span></label>
                         <div id="paths-list">
                             {{range .Backup.Paths}}
                             <div class="input-group mb-2 path-row">
-                                <input type="text" class="form-control{{if index $.Data.Errors "Paths"}} is-invalid{{end}}" name="paths" autocomplete="off" value="{{.}}" placeholder="/var/www/html" aria-label="Path">
+                                <input type="text" class="form-control{{if index $.Data.Errors "Paths"}} is-invalid{{end}}" name="paths" autocomplete="off" value="{{.}}" placeholder="/var/www/html" aria-label="Folder path">
                                 <button type="button" class="btn btn-outline-secondary" data-path-picker="any" aria-label="Browse files and folders"><i class="ri-folder-open-line"></i></button>
-                                <button type="button" class="btn btn-outline-secondary path-remove" aria-label="Remove path"><i class="ri-delete-bin-line"></i></button>
+                                <button type="button" class="btn btn-outline-secondary path-remove" aria-label="Remove folder"><i class="ri-delete-bin-line"></i></button>
                             </div>
                             {{end}}
                         </div>
-                        {{with index .Errors "Paths"}}<div class="invalid-feedback d-block mb-2">{{.}}</div>{{end}}
-                        <button type="button" class="btn btn-outline-secondary btn-sm d-block mx-auto" id="path-add"><i class="ri-add-line"></i> Add path</button>
+                        {{with index .Errors "Paths"}}<div class="invalid-feedback d-block mb-2"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="path-add"><i class="ri-add-line"></i> Add folder</button>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> All folders are packed into one .7z archive. Use absolute paths, and each folder must have a different name.</p>
                     </div>
+                </div>
+            </div>
 
-                    <div class="mb-3">
-                        <label for="frequency" class="form-label">Frequency <span class="text-danger">*</span></label>
-                        <select class="form-select{{if index .Errors "Frequency"}} is-invalid{{end}}" id="frequency" name="frequency" autocomplete="off" required>
-                            <option value="">Select frequency</option>
-                            {{range .Frequencies}}
-                            <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Frequency}} selected{{end}}>{{.Label}}</option>
-                            {{end}}
-                        </select>
-                        {{with index .Errors "Frequency"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-transparent">
+                    <h2 class="h6 py-2 mb-0">Schedule</h2>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="frequency" class="form-label">Frequency <span class="text-danger">*</span></label>
+                            <select class="form-select{{if index .Errors "Frequency"}} is-invalid{{end}}" id="frequency" name="frequency" autocomplete="off" required>
+                                <option value="">Select frequency</option>
+                                {{range .Frequencies}}
+                                <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Frequency}} selected{{end}}>{{.Label}}</option>
+                                {{end}}
+                            </select>
+                            {{with index .Errors "Frequency"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
+
+                        <div id="run-time-fields" class="col-12 col-sm-6{{if .Backup.IsManual}} d-none{{end}}">
+                            <label for="run_time" class="form-label">Run at <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control{{if index .Errors "RunTime"}} is-invalid{{end}}" id="run_time" name="run_time" autocomplete="off" value="{{.Backup.RunTime}}" step="60">
+                            {{with index .Errors "RunTime"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        </div>
                     </div>
+                    <p class="form-helper-text" id="frequency-helper"><i class="ri-information-line"></i> <span></span></p>
+                </div>
+            </div>
 
-                    <div id="status-fields" class="mb-3{{if or (not .Backup.Frequency) .Backup.IsManual}} d-none{{end}}">
-                        <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
-                        <select class="form-select{{if index .Errors "Status"}} is-invalid{{end}}" id="status" name="status" autocomplete="off">
-                            {{range .Statuses}}
-                            <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Status}} selected{{end}}>{{.Label}}</option>
-                            {{end}}
-                        </select>
-                        {{with index .Errors "Status"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="source" class="form-label">Source <span class="text-danger">*</span></label>
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-transparent">
+                    <h2 class="h6 py-2 mb-0">Storage</h2>
+                </div>
+                <div class="card-body p-3">
+                    <div>
+                        <label for="source" class="form-label">Store backups in <span class="text-danger">*</span></label>
                         <select class="form-select{{if index .Errors "Source"}} is-invalid{{end}}" id="source" name="source" autocomplete="off" required>
-                            <option value="">Select source</option>
+                            <option value="">Select storage</option>
                             {{range .Sources}}
                             <option value="{{.Value}}"{{if eq .Value $.Data.Backup.Source}} selected{{end}}>{{.Label}}</option>
                             {{end}}
@@ -63,89 +78,104 @@
                         {{with index .Errors "Source"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                     </div>
 
-                    <div class="mb-3">
-                        <label for="source_folder" class="form-label">Source folder</label>
-                        <input type="text" class="form-control" id="source_folder" name="source_folder" autocomplete="off" value="{{.Backup.SourceFolder}}" placeholder="backups/server">
-                    </div>
-
-                    <div id="local-fields" class="mb-3{{if not .Backup.IsLocal}} d-none{{end}}">
-                        <label for="local_path" class="form-label">Local path <span class="text-danger">*</span></label>
+                    <div id="local-fields" class="mt-3{{if not .Backup.IsLocal}} d-none{{end}}">
+                        <label for="local_path" class="form-label">Local folder <span class="text-danger">*</span></label>
                         <div class="input-group has-validation">
                             <input type="text" class="form-control{{if index .Errors "LocalPath"}} is-invalid{{end}} rounded-end-0 border-end-0" id="local_path" name="local_path" autocomplete="off" value="{{.Backup.LocalPath}}" placeholder="/mnt/backups">
                             <button type="button" class="btn btn-outline-secondary" data-path-picker="dir" data-path-target="#local_path" aria-label="Browse folders"><i class="ri-folder-open-line"></i></button>
                             {{with index .Errors "LocalPath"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
                         </div>
-                        <p class="form-helper-text"><i class="ri-information-line"></i> The archive is moved to this folder, inside the source folder if one is given.</p>
+                        <p class="form-helper-text"><i class="ri-information-line"></i> Absolute path on this server, for example a mounted disk.</p>
                     </div>
 
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="limit_enabled" name="limit_enabled" value="1"{{if .Backup.LimitEnabled}} checked{{end}} autocomplete="off">
-                        <label class="form-check-label" for="limit_enabled">Limit backups count</label>
-                    </div>
+                    <div id="s3-fields" class="mt-3{{if not .Backup.IsAWSS3}} d-none{{end}}">
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="s3_access_key" class="form-label">AWS access key ID <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control{{if index .Errors "S3AccessKey"}} is-invalid{{end}}" id="s3_access_key" name="s3_access_key" autocomplete="off" value="{{.Backup.S3AccessKey}}" required>
+                                {{with index .Errors "S3AccessKey"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            </div>
 
-                    <div id="limit-fields" class="mb-4{{if not .Backup.LimitEnabled}} d-none{{end}}">
-                        <label for="limit_count" class="form-label">Limit count <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control{{if index .Errors "LimitCount"}} is-invalid{{end}}" id="limit_count" name="limit_count" autocomplete="off" value="{{if .Backup.LimitCount}}{{.Backup.LimitCount}}{{end}}" min="1" step="1">
-                        {{with index .Errors "LimitCount"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                        <p class="form-helper-text"><i class="ri-information-line"></i> Oldest backups of this task in the source folder are deleted after each run, keeping only this many.</p>
-                    </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="s3_secret" class="form-label">AWS secret access key <span class="text-danger">*</span></label>
+                                <div class="input-group has-validation">
+                                    <input type="password" class="form-control{{if index .Errors "S3Secret"}} is-invalid{{end}}" id="s3_secret" name="s3_secret" autocomplete="off" value="{{.Backup.S3Secret}}" required>
+                                    <button type="button" class="btn btn-outline-secondary secret-toggle" data-target="#s3_secret" aria-label="Show secret access key"><i class="ri-eye-line"></i></button>
+                                    {{with index .Errors "S3Secret"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                                </div>
+                            </div>
 
-                    <div id="s3-fields" class="{{if not .Backup.IsAWSS3}}d-none{{end}}">
-                        <div class="mb-3">
-                            <label for="s3_access_key" class="form-label">AWS access key <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control{{if index .Errors "S3AccessKey"}} is-invalid{{end}}" id="s3_access_key" name="s3_access_key" autocomplete="off" value="{{.Backup.S3AccessKey}}" required>
-                            {{with index .Errors "S3AccessKey"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            <div class="col-12 col-sm-6">
+                                <label for="s3_region" class="form-label">Region <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control{{if index .Errors "S3Region"}} is-invalid{{end}}" id="s3_region" name="s3_region" autocomplete="off" value="{{.Backup.S3Region}}" placeholder="us-east-1" required>
+                                {{with index .Errors "S3Region"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label for="s3_bucket" class="form-label">Bucket name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control{{if index .Errors "S3Bucket"}} is-invalid{{end}}" id="s3_bucket" name="s3_bucket" autocomplete="off" value="{{.Backup.S3Bucket}}" placeholder="my-server-backups" required>
+                                {{with index .Errors "S3Bucket"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label for="source_folder" class="form-label">Sub-folder</label>
+                                <input type="text" class="form-control" id="source_folder" name="source_folder" autocomplete="off" value="{{.Backup.SourceFolder}}" placeholder="backups/server">
+                                <p class="form-helper-text"><i class="ri-information-line"></i> Optional folder inside the bucket.</p>
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label for="s3_storage_class" class="form-label">Storage class <span class="text-danger">*</span></label>
+                                <select class="form-select{{if index .Errors "S3StorageClass"}} is-invalid{{end}}" id="s3_storage_class" name="s3_storage_class" autocomplete="off" required>
+                                    <option value="">Select storage class</option>
+                                    {{range .StorageClasses}}
+                                    <option value="{{.Value}}"{{if eq .Value $.Data.Backup.S3StorageClass}} selected{{end}}>{{.Label}}</option>
+                                    {{end}}
+                                </select>
+                                {{with index .Errors "S3StorageClass"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                                <p class="form-helper-text"><i class="ri-information-line"></i> Glacier costs less to store but takes hours to restore. Standard is instant.</p>
+                            </div>
                         </div>
-
-                        <div class="mb-3">
-                            <label for="s3_secret" class="form-label">AWS secret <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control{{if index .Errors "S3Secret"}} is-invalid{{end}}" id="s3_secret" name="s3_secret" autocomplete="off" value="{{.Backup.S3Secret}}" required>
-                            {{with index .Errors "S3Secret"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="s3_region" class="form-label">S3 region <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control{{if index .Errors "S3Region"}} is-invalid{{end}}" id="s3_region" name="s3_region" autocomplete="off" value="{{.Backup.S3Region}}" placeholder="us-east-1" required>
-                            {{with index .Errors "S3Region"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="s3_bucket" class="form-label">S3 bucket name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control{{if index .Errors "S3Bucket"}} is-invalid{{end}}" id="s3_bucket" name="s3_bucket" autocomplete="off" value="{{.Backup.S3Bucket}}" required>
-                            {{with index .Errors "S3Bucket"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                        </div>
-
-                        <div class="mb-4">
-                            <label for="s3_storage_class" class="form-label">S3 storage class <span class="text-danger">*</span></label>
-                            <select class="form-select{{if index .Errors "S3StorageClass"}} is-invalid{{end}}" id="s3_storage_class" name="s3_storage_class" autocomplete="off" required>
-                                <option value="">Select storage class</option>
-                                {{range .StorageClasses}}
-                                <option value="{{.Value}}"{{if eq .Value $.Data.Backup.S3StorageClass}} selected{{end}}>{{.Label}}</option>
-                                {{end}}
-                            </select>
-                            {{with index .Errors "S3StorageClass"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
-                        </div>
                     </div>
-
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" role="switch" id="pre_run_enabled" name="pre_run_enabled" value="1"{{if .Backup.PreRunEnabled}} checked{{end}} autocomplete="off">
-                        <label class="form-check-label" for="pre_run_enabled">Pre run script</label>
-                    </div>
-
-                    <div id="pre-run-fields" class="mb-4{{if not .Backup.PreRunEnabled}} d-none{{end}}">
-                        <div class="pre-run-editor{{if index .Errors "PreRunScript"}} is-invalid{{end}}">
-                            <textarea id="pre_run_script" name="pre_run_script">{{.Backup.PreRunScript}}</textarea>
-                        </div>
-                        {{with index .Errors "PreRunScript"}}<div class="invalid-feedback d-block">{{.}}</div>{{end}}
-                        <p class="form-helper-text"><i class="ri-information-line"></i> Bash commands run inside the first backup path before the archive is created. The backup fails if any command fails.</p>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary ms-auto">{{if .Backup.ID}}Save changes{{else}}Create backup{{end}}</button>
-                    </div>
-                </form>
+                </div>
             </div>
-        </div>
+
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-transparent">
+                    <h2 class="h6 py-2 mb-0">Options</h2>
+                </div>
+                <div class="card-body p-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="limit_enabled" name="limit_enabled" value="1"{{if .Backup.LimitEnabled}} checked{{end}} autocomplete="off">
+                        <label class="form-check-label" for="limit_enabled">Keep only the latest backups</label>
+                    </div>
+                    <p class="form-helper-text mb-0"><i class="ri-information-line"></i> After each run, older archives of this backup in the storage folder are deleted.</p>
+
+                    <div id="limit-fields" class="mt-3{{if not .Backup.LimitEnabled}} d-none{{end}}">
+                        <label for="limit_count" class="form-label">Number of backups to keep <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control{{if index .Errors "LimitCount"}} is-invalid{{end}}" id="limit_count" name="limit_count" autocomplete="off" value="{{if .Backup.LimitCount}}{{.Backup.LimitCount}}{{end}}" min="1" step="1" placeholder="7">
+                        {{with index .Errors "LimitCount"}}<div class="invalid-feedback"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                    </div>
+
+                    <div class="form-check form-switch mt-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="pre_run_enabled" name="pre_run_enabled" value="1"{{if .Backup.PreRunEnabled}} checked{{end}} autocomplete="off">
+                        <label class="form-check-label" for="pre_run_enabled">Run a script before the backup</label>
+                    </div>
+                    <p class="form-helper-text mb-0"><i class="ri-information-line"></i> For example, dump a database into one of the backup folders first.</p>
+
+                    <div id="pre-run-fields" class="mt-3{{if not .Backup.PreRunEnabled}} d-none{{end}}">
+                        <div class="pre-run-editor{{if index .Errors "PreRunScript"}} is-invalid{{end}}">
+                            <textarea id="pre_run_script" name="pre_run_script" autocomplete="off">{{.Backup.PreRunScript}}</textarea>
+                        </div>
+                        {{with index .Errors "PreRunScript"}}<div class="invalid-feedback d-block"><i class="ri-information-line"></i> {{.}}</div>{{end}}
+                        <p class="form-helper-text"><i class="ri-information-line"></i> Bash commands run inside the first backup folder. If any command fails, the backup stops.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary d-block ms-auto">{{if .Backup.ID}}Save changes{{else}}Create backup{{end}}</button>
+                </div>
+            </div>
+        </form>
+        <span hidden id="backup-timezone">{{.Timezone}}</span>
         {{end}}
     </main>
 {{template "footer" .}}
@@ -153,8 +183,30 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
     <script>
         $(function () {
+            var zone = $('#backup-timezone').text();
+
+            var frequencyTexts = {
+                '': 'Choose how often the backup runs.',
+                daily: 'Runs every day at the chosen time (' + zone + ').',
+                weekly: 'Runs at the chosen time (' + zone + '), 7 days after the last successful backup.',
+                monthly: 'Runs at the chosen time (' + zone + '), one month after the last successful backup.',
+                manual: 'Never runs on its own. Start it with the Run button on the backup page.'
+            };
+
             function syncPathButtons() {
                 $('#paths-list .path-remove').prop('disabled', $('#paths-list .path-row').length <= 1);
+            }
+
+            function syncFrequency() {
+                var value = $('#frequency').val();
+                $('#run-time-fields').toggleClass('d-none', value === 'manual');
+                $('#frequency-helper span').text(frequencyTexts[value] || frequencyTexts['']);
+            }
+
+            function syncSource() {
+                var value = $('#source').val();
+                $('#s3-fields').toggleClass('d-none', value !== 'aws_s3');
+                $('#local-fields').toggleClass('d-none', value !== 'local');
             }
 
             $('#path-add').on('click', function () {
@@ -172,16 +224,18 @@
                 }
             });
 
+            $('#frequency').on('change', syncFrequency);
+            $('#source').on('change', syncSource);
+
             syncPathButtons();
+            syncFrequency();
+            syncSource();
 
-            $('#frequency').on('change', function () {
-                var value = $(this).val();
-                $('#status-fields').toggleClass('d-none', value === '' || value === 'manual');
-            });
-
-            $('#source').on('change', function () {
-                $('#s3-fields').toggleClass('d-none', $(this).val() !== 'aws_s3');
-                $('#local-fields').toggleClass('d-none', $(this).val() !== 'local');
+            $('.secret-toggle').on('click', function () {
+                var input = $($(this).data('target'));
+                var hidden = input.attr('type') === 'password';
+                input.attr('type', hidden ? 'text' : 'password');
+                $(this).empty().append(renderTemplate('tpl-eye-icon', { hidden: hidden }));
             });
 
             $('#limit_enabled').on('change', function () {

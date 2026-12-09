@@ -15,9 +15,9 @@
                         <tr>
                             <th>Name</th>
                             <th>Paths</th>
-                            <th>Frequency</th>
+                            <th>Schedule</th>
                             <th>Status</th>
-                            <th>Source</th>
+                            <th>Storage</th>
                             <th>Last run on</th>
                             <th></th>
                         </tr>
@@ -27,8 +27,8 @@
                         <tr>
                             <td class="fw-medium"><a href="/backups/{{.ID}}" class="link-body-emphasis text-decoration-none">{{.Name}}</a></td>
                             <td class="text-nowrap"{{if .Paths}} title="{{.PathsTitle}}"{{end}}>{{if .Paths}}<code>{{index .Paths 0}}</code>{{if .PathsMore}} <span class="badge text-bg-secondary">+{{.PathsMore}}</span>{{end}}{{else}}<span class="text-body-secondary">—</span>{{end}}</td>
-                            <td>{{.FrequencyLabel}}</td>
-                            <td>{{if .IsManual}}<span class="text-body-secondary">—</span>{{else}}<span class="badge {{if .IsActive}}text-bg-success{{else}}text-bg-secondary{{end}}">{{.StatusLabel}}</span>{{end}}</td>
+                            <td>{{.ScheduleLabel}}</td>
+                            <td>{{if .IsManual}}<span class="text-body-secondary">—</span>{{else}}<span class="badge {{.StatusBadge}}">{{.StatusLabel}}</span>{{end}}</td>
                             <td>{{.SourceLabel}}</td>
                             <td class="text-body-secondary text-nowrap"{{if not .LastRunAt.IsZero}} title="{{formatTime .LastRunAt "2006-01-02 15:04"}}"{{end}}>{{.LastRunLabel}}</td>
                             <td class="text-end text-nowrap">
@@ -37,6 +37,19 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="/backups/{{.ID}}"><i class="ri-eye-line me-2"></i>View</a></li>
                                         <li><a class="dropdown-item" href="/backups/{{.ID}}/edit"><i class="ri-edit-line me-2"></i>Edit</a></li>
+                                        {{if not .IsManual}}
+                                        <li>
+                                            <form method="post" action="/backups/{{.ID}}/status">
+                                                {{if .Active}}
+                                                <input type="hidden" name="active" value="0" autocomplete="off">
+                                                <button type="submit" class="dropdown-item"><i class="ri-pause-circle-line me-2"></i>Deactivate</button>
+                                                {{else}}
+                                                <input type="hidden" name="active" value="1" autocomplete="off">
+                                                <button type="submit" class="dropdown-item"><i class="ri-play-circle-line me-2"></i>Activate</button>
+                                                {{end}}
+                                            </form>
+                                        </li>
+                                        {{end}}
                                         <li>
                                             <form method="post" action="/backups/{{.ID}}/delete" onsubmit="return confirm('Delete this backup task?');">
                                                 <button type="submit" class="dropdown-item dropdown-item-danger"><i class="ri-delete-bin-line me-2"></i>Delete</button>

@@ -12,7 +12,7 @@
 - **Web Server (Nginx)**: create, edit, enable and disable sites, get free SSL certificates with Certbot and view site logs.
 - **Services**: list systemd services with their state and auto start setting, start, stop, restart, enable or disable auto start, view status and logs in a modal, and create, edit and delete your own services.
 - **Logs**: view the system journal like journalctl, with filters for date and time range, unit, level and text search, and a live refresh mode.
-- **Backups**: scheduled backups (daily at 00:00 in the configured timezone through cron) stored locally or on AWS S3, with automatic cleanup of old backups, run history and manual runs.
+- **Backups**: scheduled backups (daily, weekly or monthly at a chosen time in the configured timezone by the built-in scheduler) stored locally or on AWS S3, with automatic cleanup of old backups, run history and manual runs.
 - **Cron Jobs**: view all server cron jobs, create, edit and delete jobs in user crontabs, see live output logs for jobs saved through Aura, and edit crontabs directly in a raw editor with syntax highlighting.
 - **File Manager**: browse, create, rename, edit, delete and download files on the server.
 - **Console**: a web terminal for the server, plus saved commands you can run again later.
@@ -46,15 +46,15 @@ The script will:
 
 You don't need to install anything else by hand. Each time Aura starts, it checks for the tools it needs and **installs any that are missing** using `apt`:
 
-- Docker (with Docker Compose v2)
+- Docker with Docker Compose v2 (optional)
 - Git
-- Nginx
-- Certbot (with the Nginx plugin)
+- Nginx (optional)
+- Certbot with the Nginx plugin (optional)
 - Cron
 - 7-Zip (`p7zip-full`)
 - OpenSSH client
 
-It also makes sure the Nginx and Docker services are running. You can see the results, and run the checks again, from the **Settings** page.
+Docker is only installed if you choose it during the first-time setup. If you skip it, the Compose, Containers, Volumes, Images and Registries modules are hidden. Nginx and Certbot are only installed if you choose the web server during the first-time setup. You can turn either one on later from **Settings**. Aura also makes sure the Docker and Nginx services are running when they are enabled. You can see the results, and run the checks again, from the **Settings** page.
 
 ### First-time setup
 

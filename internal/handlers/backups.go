@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"aura/internal/backups"
+	"aura/internal/timezone"
 )
 
 type backupsIndexData struct {
@@ -29,19 +30,19 @@ type backupsUpsertData struct {
 	Backup         backups.Backup
 	Errors         map[string]string
 	Frequencies    []backups.Option
-	Statuses       []backups.Option
 	Sources        []backups.Option
 	StorageClasses []backups.Option
+	Timezone       string
 }
 
 var backupFlashes = map[string]string{
-	"created":   "Backup created.",
-	"updated":   "Backup updated.",
-	"deleted":   "Backup deleted.",
-	"started":   "Backup started.",
-	"running":   "A backup for this task is already running.",
-	"activated": "Backup activated.",
-	"disabled":  "Backup disabled. It will be skipped by the scheduled run.",
+	"created":     "Backup created.",
+	"updated":     "Backup updated.",
+	"deleted":     "Backup deleted.",
+	"started":     "Backup started.",
+	"running":     "A backup for this task is already running.",
+	"activated":   "Backup activated.",
+	"deactivated": "Backup deactivated.",
 }
 
 func (h *Handlers) BackupsIndex(w http.ResponseWriter, r *http.Request) {
@@ -121,34 +122,8 @@ func (h *Handlers) BackupsRun(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target+"?status=started", http.StatusSeeOther)
 }
 
-func (h *Handlers) BackupsToggleStatus(w http.ResponseWriter, r *http.Request) {
-	b, ok := h.findBackup(w, r)
-	if !ok {
-		return
-	}
-	target := fmt.Sprintf("/backups/%d", b.ID)
-	if b.IsManual() {
-		http.Redirect(w, r, target, http.StatusSeeOther)
-		return
-	}
-	status, flash := backups.StatusInactive, "disabled"
-	if !b.IsActive() {
-		status, flash = backups.StatusActive, "activated"
-	}
-	err := h.backups.SetStatus(b.ID, status)
-	if errors.Is(err, sql.ErrNoRows) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		serverError(w, "update backup status", err)
-		return
-	}
-	http.Redirect(w, r, target+"?status="+flash, http.StatusSeeOther)
-}
-
 func (h *Handlers) BackupsCreate(w http.ResponseWriter, r *http.Request) {
-	h.renderBackupForm(w, http.StatusOK, backups.Backup{Status: backups.StatusActive}, nil)
+	h.renderBackupForm(w, http.StatusOK, backups.Backup{RunTime: backups.DefaultRunTime}, nil)
 }
 
 func (h *Handlers) BackupsStore(w http.ResponseWriter, r *http.Request) {
@@ -195,6 +170,36 @@ func (h *Handlers) BackupsUpdate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/backups?status=updated", http.StatusSeeOther)
 }
 
+func (h *Handlers) BackupsStatus(w http.ResponseWriter, r *http.Request) {
+	b, ok := h.findBackup(w, r)
+	if !ok {
+		return
+	}
+	if b.IsManual() {
+		http.NotFound(w, r)
+		return
+	}
+	active := r.PostFormValue("active") == "1"
+	err := h.backups.SetActive(b.ID, active)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		serverError(w, "update backup status", err)
+		return
+	}
+	status := "deactivated"
+	if active {
+		status = "activated"
+	}
+	target := "/backups"
+	if r.PostFormValue("from") == "show" {
+		target = fmt.Sprintf("/backups/%d", b.ID)
+	}
+	http.Redirect(w, r, target+"?status="+status, http.StatusSeeOther)
+}
+
 func (h *Handlers) BackupsDelete(w http.ResponseWriter, r *http.Request) {
 	id, ok := backupID(w, r)
 	if !ok {
@@ -220,6 +225,10 @@ func (h *Handlers) renderBackupForm(w http.ResponseWriter, status int, b backups
 	if len(b.Paths) == 0 {
 		b.Paths = []string{""}
 	}
+	zone := timezone.Name()
+	if zone == "" {
+		zone = timezone.ServerName()
+	}
 	h.render(w, status, "backups/upsert.html", page{
 		Title:  title,
 		Active: "backups",
@@ -227,9 +236,9 @@ func (h *Handlers) renderBackupForm(w http.ResponseWriter, status int, b backups
 			Backup:         b,
 			Errors:         errs,
 			Frequencies:    backups.Frequencies,
-			Statuses:       backups.Statuses,
 			Sources:        backups.Sources,
 			StorageClasses: backups.StorageClasses,
+			Timezone:       zone,
 		},
 	})
 }
@@ -238,7 +247,7 @@ func backupFromForm(r *http.Request) backups.Backup {
 	b := backups.Backup{
 		Name:           r.PostFormValue("name"),
 		Frequency:      r.PostFormValue("frequency"),
-		Status:         r.PostFormValue("status"),
+		RunTime:        r.PostFormValue("run_time"),
 		Source:         r.PostFormValue("source"),
 		SourceFolder:   r.PostFormValue("source_folder"),
 		LimitEnabled:   r.PostFormValue("limit_enabled") == "1",

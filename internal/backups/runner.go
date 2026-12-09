@@ -28,7 +28,7 @@ func NewRunner(store *Store) *Runner {
 	return &Runner{store: store}
 }
 
-func (r *Runner) RunAll(trigger string) {
+func (r *Runner) RunAll(trigger, at string) {
 	list, err := r.store.List()
 	if err != nil {
 		log.Printf("backup: list tasks: %v", err)
@@ -36,11 +36,14 @@ func (r *Runner) RunAll(trigger string) {
 	}
 	now := time.Now()
 	for _, b := range list {
+		if at != "" && b.RunTime != at {
+			continue
+		}
 		if b.IsManual() {
 			log.Printf("backup %q: manual only, skipped", b.Name)
 			continue
 		}
-		if !b.IsActive() {
+		if !b.Active {
 			log.Printf("backup %q: inactive, skipped", b.Name)
 			continue
 		}
