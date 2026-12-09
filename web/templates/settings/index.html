@@ -14,19 +14,23 @@
             </div>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
-                    <i class="ri-price-tag-3-line fs-4 text-body-secondary"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-medium">Current version</div>
-                        <div class="feature-text">v{{.Data.Version}} {{with formatTime .Data.CheckedAt "2006-01-02 15:04:05"}} &bull; Last checked {{.}}{{end}}
+                    <div class="feature-main d-flex align-items-center gap-3">
+                        <i class="ri-price-tag-3-line fs-4 text-body-secondary flex-shrink-0"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-medium">Current version</div>
+                            <div class="feature-text">v{{.Data.Version}} {{with formatTime .Data.CheckedAt "2006-01-02 15:04:05"}} &bull; Last checked {{.}}{{end}}</div>
+                        </div>
                     </div>
                     {{if and .Data.HasLatest (not .Data.Update)}}<span class="status-pill is-enabled">Up to date</span>{{end}}
                 </li>
                 {{if .Data.Update}}
                 <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
-                    <i class="ri-download-cloud-2-line fs-4 text-body-secondary"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-medium">Aura v{{.Data.Update}} is available</div>
-                        <div class="feature-text">Downloads the new release, replaces the Aura binary and restarts the service.</div>
+                    <div class="feature-main d-flex align-items-center gap-3">
+                        <i class="ri-download-cloud-2-line fs-4 text-body-secondary flex-shrink-0"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-medium">Aura v{{.Data.Update}} is available</div>
+                            <div class="feature-text">Downloads the new release, replaces the Aura binary and restarts the service.</div>
+                        </div>
                     </div>
                     <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-1" id="update-install" data-version="{{.Data.Update}}" data-current="{{.Data.Version}}"{{if .Data.Installing}} disabled{{end}}>
                         <span class="spinner-border spinner-border-sm{{if not .Data.Installing}} d-none{{end}}" id="update-install-spinner" aria-hidden="true"></span>
@@ -75,10 +79,12 @@
             </div>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
-                    <i class="ri-box-3-line fs-4 text-body-secondary"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-medium">Docker</div>
-                        <div class="feature-text">{{if .Data.Docker}}Docker and Docker Compose are installed{{else}}Installs Docker and Docker Compose for the Compose, Containers, Volumes, Images and Registries modules. This can take a few minutes{{end}}</div>
+                    <div class="feature-main d-flex align-items-center gap-3">
+                        <i class="ri-box-3-line fs-4 text-body-secondary flex-shrink-0"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-medium">Docker</div>
+                            <div class="feature-text">{{if .Data.Docker}}Docker and Docker Compose are installed{{else}}Installs Docker and Docker Compose for the Compose, Containers, Volumes, Images and Registries modules. This can take a few minutes{{end}}</div>
+                        </div>
                     </div>
                     {{if .Data.Docker}}
                     <span class="status-pill is-enabled">Enabled</span>
@@ -92,10 +98,12 @@
                     {{end}}
                 </li>
                 <li class="list-group-item bg-transparent d-flex flex-wrap align-items-center gap-3 py-3">
-                    <i class="ri-global-line fs-4 text-body-secondary"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-medium">Web server</div>
-                        <div class="feature-text" id="web-server-text">{{if .Data.WebServer}}Nginx and Certbot are installed{{else}}Installs Nginx and Certbot. This can take a few minutes{{end}}</div>
+                    <div class="feature-main d-flex align-items-center gap-3">
+                        <i class="ri-global-line fs-4 text-body-secondary flex-shrink-0"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-medium">Web server</div>
+                            <div class="feature-text" id="web-server-text">{{if .Data.WebServer}}Nginx and Certbot are installed{{else}}Installs Nginx and Certbot. This can take a few minutes{{end}}</div>
+                        </div>
                     </div>
                     {{if .Data.WebServer}}
                     <span class="status-pill is-enabled">Enabled</span>
