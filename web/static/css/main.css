@@ -931,3 +931,16 @@ html .air-datepicker-cell.-selected- {
 html .air-datepicker--pointer::after{
     background: #131313;
 }
+.login-password-group > .form-control{
+    border-right: none;
+}
+
+.login-password-toggle{
+    border-color: #2c2c2c !important;
+    color: #a4a7ae;
+    border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.login-password-toggle:hover{
+    color: #ffffff;
+}

@@ -36,7 +36,10 @@
                     <form method="post" action="/login">
                         <div class="mb-3">
                             <label for="password" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="password" name="password" autocomplete="off" required autofocus>
+                            <div class="input-group login-password-group">
+                                <input type="password" class="form-control" id="password" name="password" autocomplete="off" required autofocus>
+                                <button type="button" class="btn btn-outline-secondary login-password-toggle" data-toggle-password="password" aria-label="Show password"><i class="ri-eye-line"></i></button>
+                            </div>
                         </div>
                         <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
                     </form>
@@ -50,5 +53,16 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.min.js"></script>
     <script src="/static/js/toast.js"></script>
+    <script>
+        $(function () {
+            $('[data-toggle-password]').on('click', function () {
+                var $input = $('#' + $(this).data('toggle-password'));
+                var show = $input.attr('type') === 'password';
+                $input.attr('type', show ? 'text' : 'password');
+                $(this).attr('aria-label', show ? 'Hide password' : 'Show password')
+                    .find('i').toggleClass('ri-eye-line', !show).toggleClass('ri-eye-off-line', show);
+            });
+        });
+    </script>
 </body>
 </html>
