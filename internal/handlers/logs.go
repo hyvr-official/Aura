@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"aura/internal/logs"
+	"aura/internal/services"
 	"aura/internal/timezone"
 )
 
@@ -16,6 +17,7 @@ const logsDateLayout = "2006-01-02 15:04"
 
 type logsFilterView struct {
 	Unit     string
+	AuraOnly bool
 	Search   string
 	Priority string
 	Lines    int
@@ -55,6 +57,11 @@ func parseLogsFilter(r *http.Request) (logs.Filter, logsFilterView) {
 	if unit := strings.TrimSpace(q.Get("unit")); logs.ValidUnit(unit) {
 		view.Unit = unit
 		filter.Unit = unit
+	}
+	if q.Get("source") == "aura" {
+		view.AuraOnly = true
+		view.Unit = services.ProtectedName + ".service"
+		filter.Unit = view.Unit
 	}
 	if priority, err := strconv.Atoi(q.Get("priority")); err == nil && priority >= 0 && priority <= 7 {
 		view.Priority = strconv.Itoa(priority)

@@ -14,6 +14,24 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-12 col-md-6 col-lg-3">
+                        <label class="form-label d-block">Logs from</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="source" id="logs-source-all" value="all" autocomplete="off"{{if not .Data.Filter.AuraOnly}} checked{{end}}>
+                            <label class="btn btn-outline-secondary w-50" for="logs-source-all"><i class="ri-global-line"></i> All</label>
+                            <input type="radio" class="btn-check" name="source" id="logs-source-aura" value="aura" autocomplete="off"{{if .Data.Filter.AuraOnly}} checked{{end}}>
+                            <label class="btn btn-outline-secondary w-50" for="logs-source-aura"><i class="ri-server-line"></i> Aura</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3{{if .Data.Filter.AuraOnly}} d-none{{end}}" id="logs-unit-field">
+                        <label for="logs-unit" class="form-label">Unit</label>
+                        <select class="form-select" id="logs-unit" name="unit" autocomplete="off"{{if .Data.Filter.AuraOnly}} disabled{{end}}>
+                            <option value="">All units</option>
+                            {{range .Data.Units}}
+                            <option value="{{.}}"{{if eq . $.Data.Filter.Unit}} selected{{end}}>{{.}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
                         <label for="logs-from-display" class="form-label">From</label>
                         <input type="text" class="form-control" id="logs-from-display" placeholder="Any time" readonly autocomplete="off">
                         <input type="hidden" name="from" id="logs-from" value="{{.Data.Filter.From}}">
@@ -22,15 +40,6 @@
                         <label for="logs-to-display" class="form-label">To</label>
                         <input type="text" class="form-control" id="logs-to-display" placeholder="Any time" readonly autocomplete="off">
                         <input type="hidden" name="to" id="logs-to" value="{{.Data.Filter.To}}">
-                    </div>
-                    <div class="col-12 col-md-6 col-lg-3">
-                        <label for="logs-unit" class="form-label">Unit</label>
-                        <select class="form-select" id="logs-unit" name="unit" autocomplete="off">
-                            <option value="">All units</option>
-                            {{range .Data.Units}}
-                            <option value="{{.}}"{{if eq . $.Data.Filter.Unit}} selected{{end}}>{{.}}</option>
-                            {{end}}
-                        </select>
                     </div>
                     <div class="col-12 col-md-6 col-lg-3">
                         <label for="logs-priority" class="form-label">Level</label>
@@ -46,7 +55,7 @@
                             <option value="7"{{if eq .Data.Filter.Priority "7"}} selected{{end}}>Debug and above</option>
                         </select>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-6">
+                    <div class="col-12 col-md-6 col-lg-3">
                         <label for="logs-search" class="form-label">Search</label>
                         <input type="search" class="form-control" id="logs-search" name="q" maxlength="200" value="{{.Data.Filter.Search}}" placeholder="Search messages" autocomplete="off">
                     </div>
@@ -134,6 +143,12 @@
             function syncUrl() {
                 var query = $form.serialize();
                 history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+            }
+
+            function syncSource() {
+                var auraOnly = $('#logs-source-aura').is(':checked');
+                $('#logs-unit-field').toggleClass('d-none', auraOnly);
+                $('#logs-unit').prop('disabled', auraOnly);
             }
 
             function rangeValid() {
@@ -258,6 +273,8 @@
 
             $('#logs-reset').on('click', function () {
                 $('#logs-unit, #logs-priority, #logs-search').val('');
+                $('#logs-source-all').prop('checked', true);
+                syncSource();
                 $('#logs-lines').val('200');
                 $('#logs-order').val('newest');
                 setRange(null, null);
@@ -269,6 +286,11 @@
             });
 
             $('#logs-unit, #logs-priority, #logs-lines, #logs-order').on('change', function () {
+                loadList(false);
+            });
+
+            $('input[name="source"]').on('change', function () {
+                syncSource();
                 loadList(false);
             });
 
