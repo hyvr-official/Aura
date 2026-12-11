@@ -15,6 +15,7 @@ import (
 	"aura/internal/containers"
 	"aura/internal/modules"
 	"aura/internal/repositories"
+	"aura/internal/system"
 	"aura/internal/webhooks"
 )
 
@@ -290,8 +291,8 @@ func remoteHost(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func (h *Handlers) webhookURL(r *http.Request, token string) string {
-	return "https://" + net.JoinHostPort(requestHost(r), h.cfg.WebhookPort) + "/hooks/" + token
+func (h *Handlers) webhookURL(token string) string {
+	return "https://" + net.JoinHostPort(system.PublicIP(), h.cfg.WebhookPort) + "/hooks/" + token
 }
 
 func (h *Handlers) validateWebhookTask(t webhooks.Task) map[string]string {
@@ -441,7 +442,7 @@ func (h *Handlers) renderWebhookShow(w http.ResponseWriter, r *http.Request, sta
 	}
 	data.Webhook = wh
 	data.Runs = runs
-	data.URL = h.webhookURL(r, wh.Token)
+	data.URL = h.webhookURL(wh.Token)
 	data.Types = webhooks.Types()
 	data.States = webhooks.States()
 	data.ComposeStates = webhooks.ComposeStates()

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 
@@ -18,6 +19,7 @@ import (
 	"aura/internal/modules"
 	"aura/internal/registries"
 	"aura/internal/repositories"
+	"aura/internal/system"
 	"aura/internal/timezone"
 	"aura/internal/tlsconfig"
 	"aura/internal/updates"
@@ -275,15 +277,16 @@ func main() {
 	hooks := http.NewServeMux()
 	hooks.HandleFunc("POST /hooks/{token}", h.WebhookReceive)
 	hooks.HandleFunc("GET /hooks/{token}", h.WebhookReceive)
+	host := system.PublicIP()
 	webhookAddr := ":" + cfg.WebhookPort
 	go func() {
-		log.Printf("Aura webhooks listening on https://localhost%s", webhookAddr)
+		log.Printf("Aura webhooks listening on https://%s", net.JoinHostPort(host, cfg.WebhookPort))
 		if err := tlsconfig.Serve(webhookAddr, hooks, tlsCfg); err != nil {
 			log.Printf("webhook server: %v", err)
 		}
 	}()
 
 	addr := ":" + cfg.Port
-	log.Printf("Aura %s listening on https://localhost%s", version, addr)
+	log.Printf("Aura %s listening on https://%s", version, net.JoinHostPort(host, cfg.Port))
 	log.Fatal(tlsconfig.Serve(addr, mux, tlsCfg))
 }
