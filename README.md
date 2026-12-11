@@ -21,6 +21,16 @@
 - **Settings**: check for and install Aura updates, set the timezone and time format, turn the Docker and web server features on or off, and see system checks that show the status of every required package and service.
 - **Dark, responsive UI**: works on desktop, tablet and mobile.
 
+## :camera: Screenshots
+
+<table>
+  <tr>
+    <td><img src="https://github.com/hyvr-official/Aura/blob/master/art/screenshot-1.png?raw=true" alt="Aura screenshot 1"></td>
+    <td><img src="https://github.com/hyvr-official/Aura/blob/master/art/screenshot-2.png?raw=true" alt="Aura screenshot 2"></td>
+    <td><img src="https://github.com/hyvr-official/Aura/blob/master/art/screenshot-3.png?raw=true" alt="Aura screenshot 3"></td>
+  </tr>
+</table>
+
 ## :gear: Requirements
 
 - Ubuntu server (x86_64 or arm64)
