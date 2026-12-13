@@ -15,10 +15,9 @@ import (
 )
 
 const (
-	repo          = "hyvr-official/Aura"
-	releaseURL    = "https://api.github.com/repos/" + repo + "/releases/latest"
-	checkInterval = 6 * time.Hour
-	checkTimeout  = 20 * time.Second
+	repo         = "hyvr-official/Aura"
+	releaseURL   = "https://api.github.com/repos/" + repo + "/releases/latest"
+	checkTimeout = 20 * time.Second
 )
 
 type Asset struct {
@@ -39,9 +38,9 @@ var (
 	latest     atomic.Value
 	checkedAt  atomic.Value
 	installing atomic.Bool
+	checking   atomic.Bool
 	checkMu    sync.Mutex
-	startOnce  sync.Once
-	client     = &http.Client{Timeout: checkTimeout}
+	client    = &http.Client{Timeout: checkTimeout}
 )
 
 func Init(version string) {
@@ -74,17 +73,14 @@ func Available() string {
 	return r.Version
 }
 
-func Start() {
-	startOnce.Do(func() {
-		go func() {
-			run()
-			ticker := time.NewTicker(checkInterval)
-			defer ticker.Stop()
-			for range ticker.C {
-				run()
-			}
-		}()
-	})
+func CheckAsync() {
+	if !checking.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer checking.Store(false)
+		run()
+	}()
 }
 
 func run() {

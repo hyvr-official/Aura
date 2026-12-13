@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"aura/internal/auth"
+	"aura/internal/updates"
 )
 
 type loginData struct {
@@ -45,6 +46,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Could not create session", http.StatusInternalServerError)
 		return
 	}
+	updates.CheckAsync()
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -111,6 +113,7 @@ func (h *Handlers) Setup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Could not create session", http.StatusInternalServerError)
 		return
 	}
+	updates.CheckAsync()
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

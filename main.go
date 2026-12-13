@@ -95,7 +95,6 @@ func main() {
 	registryAuth := registries.NewAuthenticator(registryStore)
 	registryAuth.Start()
 	updates.Init(version)
-	updates.Start()
 	h := handlers.New(cfg, sessions, passwords, web.Templates(version), store, runner, files.New(cfg.FilesRoot), repos, git, composeStore, composeDocker, console.NewStore(db), timezones, webhookStore, hookRunner, registryStore, registryAuth, moduleStore)
 	protected := func(fn http.HandlerFunc) http.Handler { return auth.RequireAuth(sessions, fn) }
 	webServer := func(fn http.HandlerFunc) http.Handler {
