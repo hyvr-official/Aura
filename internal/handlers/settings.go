@@ -52,6 +52,17 @@ var settingsErrors = map[string]string{
 
 func (h *Handlers) SettingsIndex(w http.ResponseWriter, r *http.Request) {
 	status := r.URL.Query().Get("status")
+	switch status {
+	case "update_checked", "update_installed", "update_check_failed":
+	default:
+		if !updates.Installing() {
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			if err := updates.Check(ctx); err != nil {
+				log.Printf("check for updates: %v", err)
+			}
+			cancel()
+		}
+	}
 	_, hasLatest := updates.Latest()
 	h.render(w, http.StatusOK, "settings/index.html", page{
 		Title:  "Settings",
