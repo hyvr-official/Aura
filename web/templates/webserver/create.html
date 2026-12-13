@@ -10,7 +10,7 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body p-3">
-                <form method="post" action="/web-server" novalidate>
+                <form id="web-server-form" method="post" action="/web-server" novalidate>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Input.Name}}" placeholder="example.com" required autofocus>
@@ -57,7 +57,7 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">Create site</button>
+                <button type="submit" form="web-server-form" class="btn btn-primary d-block ms-auto">Create site</button>
             </div>
         </div>
         {{end}}
@@ -72,8 +72,8 @@
                 }
             });
 
-            $('form').on('submit', function () {
-                $(this).find('button[type="submit"]').prop('disabled', true).text('Creating...');
+            $('#web-server-form').on('submit', function () {
+                $('button[form="web-server-form"]').prop('disabled', true).text('Creating...');
             });
         });
     </script>

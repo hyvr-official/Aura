@@ -38,7 +38,7 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">Save crontab</button>
+                <button type="submit" form="crontab-form" class="btn btn-primary d-block ms-auto">Save crontab</button>
             </div>
         </div>
         {{end}}
@@ -76,7 +76,7 @@
                     editor.save();
                 }
                 dirty = false;
-                $(this).find('button[type="submit"]').prop('disabled', true).text('Saving...');
+                $('button[form="crontab-form"]').prop('disabled', true).text('Saving...');
             });
 
             $('#crontab-user-select').on('change', function () {
