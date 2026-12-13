@@ -47,9 +47,15 @@ Download the install script and run it as root:
 wget -O install.sh https://raw.githubusercontent.com/hyvr-official/Aura/master/install.sh && sudo bash install.sh
 ```
 
+To install a specific version instead of the latest, pass the version as an argument:
+
+```bash
+wget -O install.sh https://raw.githubusercontent.com/hyvr-official/Aura/master/install.sh && sudo bash install.sh v1.0.4
+```
+
 The script will:
 
-1. Download the latest Aura release for your server's architecture.
+1. Download the latest Aura release (or the version you passed) for your server's architecture.
 2. Install it to `/opt/aura`.
 3. Create and start the `aura` systemd service.
 4. Print the URL to finish the setup.
@@ -93,6 +99,16 @@ sudo /opt/aura/aura reset-password
 ```
 
 It asks for the new password twice and signs out all active sessions. You don't need to restart Aura afterwards. Log in again with the new password.
+
+### Uninstall
+
+To remove Aura from the server, run:
+
+```bash
+sudo /opt/aura/aura uninstall
+```
+
+It stops and removes the Aura service and deletes `/opt/aura` (including the database) and the Aura logs. Add `--yes` to skip the confirmation. Nginx sites, cron jobs, services, projects and files you created with Aura are left untouched.
 
 ### Update
 

@@ -25,10 +25,24 @@ if [ "$(uname -s)" != "Linux" ]; then
 	fail "Aura only supports Linux."
 fi
 
+VERSION="${1:-}"
+if [ -n "${VERSION}" ]; then
+	case "${VERSION}" in
+		v*) ;;
+		*) VERSION="v${VERSION}" ;;
+	esac
+	if ! [[ "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+		fail "Invalid version: ${1}. Use a format like v1.0.4"
+	fi
+	VERSION_LABEL="version ${VERSION}"
+else
+	VERSION_LABEL="the latest version"
+fi
+
 UPDATE_MODE="false"
 if [ -f "${INSTALL_DIR}/aura" ]; then
 	UPDATE_MODE="true"
-	info "Existing installation found in ${INSTALL_DIR}, updating to the latest version"
+	info "Existing installation found in ${INSTALL_DIR}, updating to ${VERSION_LABEL}"
 fi
 
 command -v systemctl >/dev/null 2>&1 || fail "systemd is required but systemctl was not found."
@@ -55,12 +69,16 @@ case "$(uname -m)" in
 esac
 
 ASSET="aura_linux_${ARCH}.tar.gz"
-URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+if [ -n "${VERSION}" ]; then
+	URL="https://github.com/${REPO}/releases/download/${VERSION}/${ASSET}"
+else
+	URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+fi
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
-info "Downloading ${ASSET} from the latest release"
+info "Downloading ${ASSET} for ${VERSION_LABEL}"
 if [ "${DOWNLOADER}" = "curl" ]; then
 	curl -fSL --progress-bar "${URL}" -o "${TMP_DIR}/${ASSET}" || fail "Download failed: ${URL}"
 else
@@ -118,7 +136,7 @@ if ! systemctl is-active --quiet "${SERVICE_NAME}"; then
 fi
 
 if [ "${UPDATE_MODE}" = "true" ]; then
-	printf '\n\033[32mAura has been updated to the latest version and is running.\033[0m\n\n'
+	printf '\n\033[32mAura has been updated to %s and is running.\033[0m\n\n' "${VERSION_LABEL}"
 	printf 'Check status:systemctl status %s\n' "${SERVICE_NAME}"
 	printf 'View logs:    journalctl -u %s -f\n' "${SERVICE_NAME}"
 	exit 0
