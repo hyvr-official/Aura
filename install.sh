@@ -147,8 +147,23 @@ if [ -z "${HOST_IP}" ]; then
 	HOST_IP="localhost"
 fi
 
+PUBLIC_IP=""
+if [ "${DOWNLOADER}" = "curl" ]; then
+	PUBLIC_IP="$(curl -fsS --max-time 3 https://api.ipify.org 2>/dev/null || true)"
+else
+	PUBLIC_IP="$(wget -qO- --timeout=3 https://api.ipify.org 2>/dev/null || true)"
+fi
+if ! [[ "${PUBLIC_IP}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+	PUBLIC_IP=""
+fi
+
 printf '\n\033[32mAura has been installed and is running.\033[0m\n\n'
-printf 'Open \033[1mhttps://%s:%s/setup\033[0m in your browser to complete the setup.\n\n' "${HOST_IP}" "${PORT}"
+if [ -n "${PUBLIC_IP}" ] && [ "${PUBLIC_IP}" != "${HOST_IP}" ]; then
+	printf 'Open \033[1mhttps://%s:%s/setup\033[0m in your browser to complete the setup.\n' "${PUBLIC_IP}" "${PORT}"
+	printf 'Or on your local network: \033[1mhttps://%s:%s/setup\033[0m\n\n' "${HOST_IP}" "${PORT}"
+else
+	printf 'Open \033[1mhttps://%s:%s/setup\033[0m in your browser to complete the setup.\n\n' "${HOST_IP}" "${PORT}"
+fi
 printf 'Webhooks are received on port \033[1m%s\033[0m. Open this port in your firewall to use them.\n\n' "${WEBHOOK_PORT}"
 printf 'Check status:systemctl status %s\n' "${SERVICE_NAME}"
 printf 'View logs:    journalctl -u %s -f\n' "${SERVICE_NAME}"
