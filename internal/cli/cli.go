@@ -11,15 +11,22 @@ import (
 
 	"aura/internal/auth"
 	"aura/internal/config"
+	"aura/internal/cron"
 	"aura/internal/database"
 )
 
-const usage = "usage: aura [reset-password]"
+const (
+	usage       = "usage: aura [reset-password|uninstall [--yes]]"
+	serviceName = "aura"
+	serviceFile = "/etc/systemd/system/aura.service"
+)
 
 func Run(cfg *config.Config, args []string) error {
 	switch args[0] {
 	case "reset-password":
 		return resetPassword(cfg)
+	case "uninstall":
+		return uninstall(args[1:])
 	default:
 		return fmt.Errorf("unknown command %q\n%s", args[0], usage)
 	}
@@ -67,6 +74,62 @@ func resetPassword(cfg *config.Config) error {
 	}
 
 	fmt.Println("Password updated. All sessions have been signed out.")
+	return nil
+}
+
+func uninstall(args []string) error {
+	if os.Geteuid() != 0 {
+		return errors.New("uninstall must be run as root. Try: sudo /opt/aura/aura uninstall")
+	}
+
+	skipConfirm := false
+	for _, arg := range args {
+		if arg != "--yes" && arg != "-y" {
+			return fmt.Errorf("unknown option %q\n%s", arg, usage)
+		}
+		skipConfirm = true
+	}
+
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("executable path: %v", err)
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		return fmt.Errorf("executable path: %v", err)
+	}
+	installDir := filepath.Dir(exe)
+	if installDir == "/" || installDir == "." || installDir == "" {
+		return fmt.Errorf("refusing to remove %q", installDir)
+	}
+
+	if !skipConfirm {
+		fmt.Printf("This will permanently delete Aura, including %s, its database and its logs.\n", installDir)
+		fmt.Println("Nginx sites, cron jobs, services, projects and files created with Aura are not removed.")
+		fmt.Print("Type 'yes' to continue: ")
+		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		if strings.TrimSpace(line) != "yes" {
+			return errors.New("uninstall cancelled")
+		}
+	}
+
+	fmt.Println("Stopping the Aura service")
+	_ = exec.Command("systemctl", "stop", serviceName).Run()
+	_ = exec.Command("systemctl", "disable", serviceName).Run()
+
+	if err := os.Remove(serviceFile); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("could not remove %s: %v", serviceFile, err)
+	}
+	_ = exec.Command("systemctl", "daemon-reload").Run()
+
+	if err := os.RemoveAll(cron.LogDir); err != nil {
+		return fmt.Errorf("could not remove %s: %v", cron.LogDir, err)
+	}
+	if err := os.RemoveAll(installDir); err != nil {
+		return fmt.Errorf("could not remove %s: %v", installDir, err)
+	}
+
+	fmt.Println("Aura has been uninstalled.")
 	return nil
 }
 
