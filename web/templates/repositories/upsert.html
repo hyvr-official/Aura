@@ -10,7 +10,7 @@
 
         <div class="card shadow-sm border-0">
             <div class="card-body p-3">
-                <form method="post" action="{{if .Repository.ID}}/repositories/{{.Repository.ID}}{{else}}/repositories{{end}}" novalidate>
+                <form id="repository-form" method="post" action="{{if .Repository.ID}}/repositories/{{.Repository.ID}}{{else}}/repositories{{end}}" novalidate>
                     <div class="mb-3">
                         <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control{{if index .Errors "Name"}} is-invalid{{end}}" id="name" name="name" autocomplete="off" value="{{.Repository.Name}}" required autofocus>
@@ -42,7 +42,7 @@
                 </form>
             </div>
             <div class="card-footer">
-                <button type="submit" class="btn btn-primary d-block ms-auto">{{if .Repository.ID}}Save changes{{else}}Create repository{{end}}</button>
+                <button type="submit" form="repository-form" class="btn btn-primary d-block ms-auto">{{if .Repository.ID}}Save changes{{else}}Create repository{{end}}</button>
             </div>
         </div>
         {{end}}
