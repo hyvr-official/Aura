@@ -178,13 +178,13 @@ type caddyMatcher struct {
 }
 
 type caddyHandler struct {
-	Handler    string              `json:"handler"`
-	Upstreams  []caddyUpstream     `json:"upstreams"`
-	Routes     []caddyRoute        `json:"routes"`
-	StatusCode int                 `json:"status_code"`
-	Location   string              `json:"location"`
-	To         string              `json:"to"`
-	Headers    map[string][]string `json:"headers"`
+	Handler    string          `json:"handler"`
+	Upstreams  []caddyUpstream `json:"upstreams"`
+	Routes     []caddyRoute    `json:"routes"`
+	StatusCode int             `json:"status_code"`
+	Location   string          `json:"location"`
+	To         string          `json:"to"`
+	Headers    json.RawMessage `json:"headers"`
 }
 
 type caddyUpstream struct {
@@ -537,17 +537,36 @@ func routeHosts(matches []caddyMatcher, inherited []string) []string {
 func classifyStaticResponse(handler caddyHandler) (string, string) {
 	location := strings.TrimSpace(handler.Location)
 	if location == "" {
-		for key, values := range handler.Headers {
-			if strings.EqualFold(key, "Location") && len(values) > 0 {
-				location = strings.TrimSpace(values[0])
-				break
-			}
-		}
+		location = headerLocation(handler.Headers)
 	}
 	if handler.StatusCode == 301 || handler.StatusCode == 302 || handler.StatusCode == 303 || handler.StatusCode == 307 || handler.StatusCode == 308 || location != "" {
 		return "redirect", location
 	}
 	return "static", ""
+}
+
+func headerLocation(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var headers map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &headers); err != nil {
+		return ""
+	}
+	for key, value := range headers {
+		if !strings.EqualFold(key, "Location") {
+			continue
+		}
+		var single string
+		if err := json.Unmarshal(value, &single); err == nil {
+			return strings.TrimSpace(single)
+		}
+		var multiple []string
+		if err := json.Unmarshal(value, &multiple); err == nil && len(multiple) > 0 {
+			return strings.TrimSpace(multiple[0])
+		}
+	}
+	return ""
 }
 
 func isPassthroughHandler(name string) bool {
