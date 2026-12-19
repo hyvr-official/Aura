@@ -1,0 +1,74 @@
+{
+  "apps": {
+    "http": {
+      "servers": {
+        "srv0": {
+          "listen": [":443"],
+          "routes": [
+            {
+              "match": [{"host": ["app.example.com"]}],
+              "handle": [
+                {
+                  "handler": "subroute",
+                  "routes": [
+                    {
+                      "match": [{"host": ["app.example.com"]}],
+                      "handle": [
+                        {
+                          "handler": "headers",
+                          "headers": {
+                            "request": {
+                              "set": {
+                                "X-Forwarded-Proto": ["{http.request.scheme}"]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "handler": "reverse_proxy",
+                          "headers": {
+                            "request": {
+                              "set": {
+                                "Host": ["{http.request.host}"],
+                                "X-Real-Ip": ["{http.request.remote.host}"]
+                              }
+                            }
+                          },
+                          "upstreams": [{"dial": "127.0.0.1:8080"}]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "match": [{"host": ["app.example.com"]}],
+              "handle": [
+                {
+                  "handler": "static_response",
+                  "status_code": 308,
+                  "headers": {
+                    "Location": ["https://{http.request.host}{http.request.uri}"]
+                  }
+                }
+              ]
+            },
+            {
+              "match": [{"host": ["legacy.example.com"]}],
+              "handle": [
+                {
+                  "handler": "static_response",
+                  "status_code": 301,
+                  "headers": {
+                    "Location": ["https://app.example.com{http.request.uri}"]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

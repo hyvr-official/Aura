@@ -1,0 +1,243 @@
+{{template "header" .}}
+    <link href="/static/css/sites/index.css" rel="stylesheet">
+    <main class="container py-4">
+        {{with .Data.Flash}}<span hidden data-toast="{{$.Data.FlashType}}">{{.}}</span>{{end}}
+        <div id="sites-content">
+{{template "sites_content" .Data}}
+        </div>
+        <div class="modal fade" id="site-logs-modal" tabindex="-1" aria-labelledby="site-logs-modal-label" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6" id="site-logs-modal-label">Service logs</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <pre class="site-logs-output mb-0" id="site-logs-content">Loading...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+{{template "footer" .}}
+    <script>
+        $(function () {
+            var logsModal = document.getElementById('site-logs-modal');
+            $(logsModal).on('show.bs.modal', function (event) {
+                var button = $(event.relatedTarget);
+                var host = button.attr('data-site-host');
+                var service = button.attr('data-site-service');
+                var output = $('#site-logs-content');
+                $('#site-logs-modal-label').text((service || 'Service') + ' logs');
+                output.text('Loading...');
+                $.getJSON('/sites/' + encodeURIComponent(host) + '/logs')
+                    .done(function (data) {
+                        output.text(data.logs || '(no output)');
+                    })
+                    .fail(function (xhr) {
+                        var message = 'Failed to load service logs.';
+                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                            message = xhr.responseJSON.error;
+                        }
+                        output.text(message);
+                    });
+            });
+        });
+    </script>
+{{define "sites_content"}}
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+            <h1 class="h5 mb-0">Sites &amp; APIs</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="badge {{if .Connected}}text-bg-success{{else}}text-bg-danger{{end}}">
+                    <i class="{{if .Connected}}ri-link{{else}}ri-link-unlink{{end}} me-1"></i>{{if .Connected}}Caddy connected{{else}}Caddy unavailable{{end}}
+                </span>
+                {{if .Source}}<span class="small text-body-secondary">{{.Source}}</span>{{end}}
+                <span class="small text-body-secondary">Last refresh: {{formatTime .LastChecked "2006-01-02 15:04:05"}}</span>
+                <form method="post" action="/sites/check-all" class="d-inline">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="ri-refresh-line me-1"></i>Check all</button>
+                </form>
+            </div>
+        </div>
+        {{if .Error}}
+        <div class="alert alert-warning d-flex gap-2 align-items-start" role="alert">
+            <i class="ri-error-warning-line fs-5"></i>
+            <div>
+                <div class="fw-semibold">Caddy config is unavailable</div>
+                <div class="small">{{.Error}}</div>
+            </div>
+        </div>
+        {{end}}
+        {{if .Warnings}}
+        <div class="alert alert-secondary py-2 px-3 mb-3 small" role="alert">
+            <div class="fw-semibold mb-1"><i class="ri-information-line me-1"></i>Diagnostics</div>
+            <ul class="mb-0 ps-3">
+                {{range .Warnings}}<li>{{.}}</li>{{end}}
+            </ul>
+        </div>
+        {{end}}
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body py-3">
+                        <div class="small text-body-secondary text-uppercase">Total domains</div>
+                        <div class="fs-4 fw-semibold">{{.Total}}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body py-3">
+                        <div class="small text-body-secondary text-uppercase">Online</div>
+                        <div class="fs-4 fw-semibold text-success">{{.Online}}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body py-3">
+                        <div class="small text-body-secondary text-uppercase">Offline / TLS error</div>
+                        <div class="fs-4 fw-semibold {{if .Down}}text-danger{{end}}">{{.Down}}</div>
+                        <div class="small text-body-secondary">{{.Offline}} offline · {{.Timeout}} timeout · {{.TLSErrors}} TLS</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body py-3">
+                        <div class="small text-body-secondary text-uppercase">Unlinked services</div>
+                        <div class="fs-4 fw-semibold">{{.Unlinked}}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{if .Sites}}
+        <div class="card shadow-sm border-0 d-none d-md-block">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Site</th>
+                            <th>Type</th>
+                            <th>Upstream</th>
+                            <th>Service</th>
+                            <th>HTTP</th>
+                            <th>Latency</th>
+                            <th>TLS</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Sites}}
+                        <tr data-site-row="{{.Hostname}}">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-medium text-truncate site-host" title="{{.Hostname}}">{{.Hostname}}</span>
+                                    {{if .Wildcard}}<span class="badge text-bg-secondary">Wildcard</span>{{end}}
+                                    {{if .ConfigWarnings}}<i class="ri-alert-line text-warning" title="{{range .ConfigWarnings}}{{.}} {{end}}"></i>{{end}}
+                                </div>
+                                <div class="mt-1">{{template "site_reach" .}}</div>
+                            </td>
+                            <td class="text-nowrap"><span class="badge text-bg-{{.KindClass}}">{{.KindLabel}}</span></td>
+                            <td>
+                                {{if .Upstreams}}
+                                {{range .Upstreams}}<code class="d-block small">{{.}}</code>{{end}}
+                                {{else}}
+                                <span class="text-body-secondary">—</span>
+                                {{end}}
+                            </td>
+                            <td>{{template "site_service" .}}</td>
+                            <td class="text-nowrap">
+                                {{if .HTTPStatus}}<span class="badge text-bg-{{.HTTPClass}}">{{.HTTPStatus}}</span>{{else}}<span class="text-body-secondary">—</span>{{end}}
+                            </td>
+                            <td class="text-nowrap">{{if .HTTPStatus}}{{.ResponseMS}} ms{{else}}<span class="text-body-secondary">—</span>{{end}}</td>
+                            <td>{{template "site_tls" .}}</td>
+                            <td class="text-end text-nowrap">{{template "site_actions" .}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="d-md-none">
+            {{range .Sites}}
+            <div class="card shadow-sm border-0 mb-2" data-site-row="{{.Hostname}}">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-semibold text-truncate" title="{{.Hostname}}">{{.Hostname}}</span>
+                                {{if .Wildcard}}<span class="badge text-bg-secondary">Wildcard</span>{{end}}
+                                {{if .ConfigWarnings}}<i class="ri-alert-line text-warning" title="{{range .ConfigWarnings}}{{.}} {{end}}"></i>{{end}}
+                            </div>
+                            {{template "site_reach" .}}
+                        </div>
+                        <span class="badge text-bg-{{.KindClass}}">{{.KindLabel}}</span>
+                    </div>
+                    <div class="small text-body-secondary mb-1">Upstream</div>
+                    <div class="mb-2">
+                        {{if .Upstreams}}
+                        {{range .Upstreams}}<code class="d-block small">{{.}}</code>{{end}}
+                        {{else}}<span class="text-body-secondary">—</span>{{end}}
+                    </div>
+                    <div class="row g-2 small mb-2">
+                        <div class="col-6"><span class="text-body-secondary">Service:</span> {{template "site_service" .}}</div>
+                        <div class="col-6"><span class="text-body-secondary">HTTP:</span> {{if .HTTPStatus}}<span class="badge text-bg-{{.HTTPClass}}">{{.HTTPStatus}}</span>{{else}}—{{end}}</div>
+                        <div class="col-6"><span class="text-body-secondary">Latency:</span> {{if .HTTPStatus}}{{.ResponseMS}} ms{{else}}—{{end}}</div>
+                        <div class="col-6"><span class="text-body-secondary">TLS:</span> {{template "site_tls" .}}</div>
+                    </div>
+                    <div class="d-flex justify-content-end">{{template "site_actions" .}}</div>
+                </div>
+            </div>
+            {{end}}
+        </div>
+        {{else if not .Error}}
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center py-5">
+                <img src="/static/images/empty-icon.svg" class="empty-icon">
+                <p class="text-body-secondary mb-0">No sites found in the Caddy config</p>
+            </div>
+        </div>
+        {{end}}
+{{end}}
+{{define "site_reach"}}
+<span class="badge text-bg-{{.ReachabilityClass}}" title="{{.ReachabilityDetail}}">{{.ReachabilityLabel}}</span>
+{{end}}
+{{define "site_service"}}
+{{if .ServiceName}}
+<div class="fw-medium">{{if .ServiceLabel}}{{.ServiceLabel}}{{else}}{{.ServiceName}}{{end}}</div>
+{{if .ServiceLabel}}<div class="small text-body-secondary">{{.ServiceName}}</div>{{end}}
+{{if .ServiceSourceLabel}}<span class="badge text-bg-secondary">{{.ServiceSourceLabel}}</span>{{end}}
+{{else}}
+<span class="badge text-bg-secondary">Unlinked</span>
+{{end}}
+{{end}}
+{{define "site_tls"}}
+{{if .TLS}}
+<div class="small">{{formatTime .TLS.ExpiresAt "2006-01-02"}}</div>
+<div class="small {{.TLSClass}}">{{.TLSStatusLabel}}</div>
+{{if .TLS.Issuer}}<div class="small text-body-secondary text-truncate site-issuer" title="{{.TLS.Issuer}}">{{.TLS.Issuer}}</div>{{end}}
+{{else if eq .Reachability "tls_error"}}
+<span class="badge text-bg-danger">TLS error</span>
+{{else}}
+<span class="text-body-secondary">—</span>
+{{end}}
+{{end}}
+{{define "site_actions"}}
+<div class="sites-actions">
+    {{if not .Wildcard}}
+    <a class="table-row-action-btn" href="{{.OpenURL}}" target="_blank" rel="noopener noreferrer" title="Open site" data-bs-toggle="tooltip"><i class="ri-external-link-line"></i></a>
+    {{end}}
+    <form method="post" action="/sites/{{.Hostname}}/check">
+        <button type="submit" class="table-row-action-btn" title="Check site" data-bs-toggle="tooltip"><i class="ri-refresh-line"></i></button>
+    </form>
+    {{if .ServiceName}}
+    <form method="post" action="/sites/{{.Hostname}}/restart" onsubmit="return confirm('Restart {{.ServiceName}}?');">
+        <button type="submit" class="table-row-action-btn" title="Restart service" data-bs-toggle="tooltip"><i class="ri-restart-line"></i></button>
+    </form>
+    <form method="post" action="/sites/{{.Hostname}}/stop" onsubmit="return confirm('Stop {{.ServiceName}}?');">
+        <button type="submit" class="table-row-action-btn" title="Stop service" data-bs-toggle="tooltip"><i class="ri-stop-circle-line"></i></button>
+    </form>
+    <button type="button" class="table-row-action-btn" data-bs-toggle="modal" data-bs-target="#site-logs-modal" data-site-host="{{.Hostname}}" data-site-service="{{.ServiceName}}" title="Service logs"><i class="ri-file-list-3-line"></i></button>
+    {{end}}
+</div>
+{{end}}
