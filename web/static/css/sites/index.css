@@ -1,0 +1,47 @@
+.sites-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+}
+
+.sites-actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.sites-actions .table-row-action-btn {
+    margin-right: 0;
+    padding: 0;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-host {
+    max-width: 260px;
+}
+
+.site-issuer {
+    max-width: 160px;
+}
+
+.site-logs-output {
+    max-height: 65vh;
+    overflow: auto;
+    background: #000;
+    color: #e5e5e5;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: .75rem;
+    font-size: .8125rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+@media (max-width: 767.98px) {
+    .site-host,
+    .site-issuer {
+        max-width: 200px;
+    }
+}

@@ -205,6 +205,15 @@ func main() {
 	mux.Handle("POST /cron/{id}/delete", protected(h.CronDelete))
 	mux.Handle("GET /cron/{id}/logs", protected(h.CronLogs))
 
+	mux.Handle("GET /sites", protected(h.SitesIndex))
+	mux.Handle("GET /sites/list", protected(h.SitesList))
+	mux.Handle("POST /sites/check-all", protected(h.SitesCheckAll))
+	mux.Handle("POST /sites/{hostname}/check", protected(h.SitesCheck))
+	mux.Handle("POST /sites/{hostname}/start", protected(h.SitesStart))
+	mux.Handle("POST /sites/{hostname}/stop", protected(h.SitesStop))
+	mux.Handle("POST /sites/{hostname}/restart", protected(h.SitesRestart))
+	mux.Handle("GET /sites/{hostname}/logs", protected(h.SitesLogs))
+
 	mux.Handle("GET /services", protected(h.ServicesIndex))
 	mux.Handle("GET /services/list", protected(h.ServicesList))
 	mux.Handle("POST /services", protected(h.ServicesStore))
